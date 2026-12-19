@@ -1,0 +1,38 @@
+.DS_Store
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets & local env
+.env
+.env.email
+*.env.local
+
+# Virtual environments
+.venv/
+venv/
+
+# Runtime caches, logs, generated reports & ledgers
+monitor/cache/
+logs/
+*.log
+*.sqlite
+*.db
+*.zip
+.production_update.lock/
+.scheduled_monitor.lock/
+
+reports/
+state/*
+!state/.gitkeep
+
+# Optional legacy local integrations
+01_liquidity_monitor/
+02_option_risk/
+04_whale_monitor/
+archive/
+backups/
+integration/
+output/
+*.app/

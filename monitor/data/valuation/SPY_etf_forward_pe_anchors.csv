@@ -1,0 +1,16 @@
+date,source_date,forward_pe,implied_forward_eps,source_type,coverage_pct,source
+2022-03-31,2022-03-31,20.1,22.469652470071516,official_factsheet_fy1,,State Street archived factsheet
+2022-06-30,2022-06-30,16.65,22.65765765765766,official_factsheet_fy1,,State Street archived factsheet
+2022-09-30,2022-09-30,16.05,22.25420515113902,official_factsheet_fy1,,State Street archived factsheet
+2023-03-31,2023-03-31,18.78,21.79925530609358,official_factsheet_fy1,,State Street archived factsheet
+2023-09-29,2023-09-30,19.35,22.091990231851582,official_factsheet_fy1,,State Street archived factsheet
+2023-12-29,2023-12-31,21.41,22.20037354313843,official_factsheet_fy1,,State Street archived factsheet
+2024-03-28,2024-03-31,21.96,23.81921709126679,official_factsheet_fy1,,State Street archived factsheet
+2024-06-28,2024-06-30,22.71,23.96389126830141,official_factsheet_fy1,,State Street archived factsheet
+2024-09-30,2024-09-30,23.85,24.057023470256812,official_factsheet_fy1,,State Street archived factsheet
+2024-12-31,2024-12-31,23.98,24.44036768514778,official_factsheet_fy1,,State Street archived factsheet
+2025-09-30,2025-09-30,25.02,26.625898987840976,official_factsheet_fy1,,State Street archived factsheet
+2025-12-31,2025-12-31,24.66,27.652878463509985,official_factsheet_fy1,,State Street archived factsheet
+2026-03-31,2026-03-31,20.76,31.32659088899175,official_factsheet_fy1,,State Street archived factsheet
+2026-06-30,2026-06-30,22.5,33.189778645833336,official_factsheet_fy1,,State Street archived factsheet
+2026-11-25,2026-11-25,18.72,38.285257062341415,provider_fy1_harmonic,100,State Street Global Advisors / FactSet

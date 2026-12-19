@@ -1,0 +1,311 @@
+as_of,ticker,forward_pe,method,source,coverage_pct,holdings_as_of,stale_holdings
+2026-06-30,IWB,20,lseg_ibes_quarterly_anchor,FTSE Russell and LSEG 12M Forward P/E (IBES),100,2026-06-30,false
+2026-06-30,IWM,26.8,lseg_ibes_quarterly_anchor,FTSE Russell and LSEG 12M Forward P/E (IBES),100,2026-06-30,false
+2026-08-21,DIA,19.81,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,QQQ,20.7195,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.63,2026-08-24,false
+2026-08-21,SMH,19.348,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-08-21,SPSM,15.19,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,SPY,21.32,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XBI,19.66,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLB,18.4,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLC,12.68,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLE,12.74,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLF,16.04,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLI,25.81,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLK,25.94,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLP,20.39,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLRE,36.48,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLU,17.76,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLV,20.84,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-21,XLY,23.6,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-21,false
+2026-08-24,QQQ,20.3454,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.65,2026-08-24,false
+2026-08-24,SMH,18.6688,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-08-24,SOX,17.292,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-08-27,DIA,19.82,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,SPSM,15.12,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,SPY,21.42,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XBI,20.12,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLB,18.32,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLC,12.69,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLE,12.45,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLF,16.15,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLI,25.62,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLK,26.47,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLP,20.1,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLRE,36.19,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLU,17.95,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLV,20.44,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-27,XLY,23.16,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-08-27,false
+2026-08-28,QQQ,20.4487,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.65,2026-08-31,false
+2026-08-28,SMH,18.2486,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-08-28,SOX,16.9714,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-09-01,DIA,19.51,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,SPY,21.12,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XBI,19.97,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLB,17.93,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLC,12.64,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLE,12.92,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLF,15.95,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLI,24.73,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLK,25.71,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLP,20.11,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLRE,35.65,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLU,17.68,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLV,20.42,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-01,XLY,22.85,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-01,false
+2026-09-02,DIA,19.61,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,IGV,21.2468,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.53,2026-09-01,false
+2026-09-02,QQQ,20.2887,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.66,2026-09-02,false
+2026-09-02,SMH,18.2296,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-09-02,SOX,16.9464,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-09-02,SPY,21.22,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XBI,20.34,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLB,18.23,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLC,12.82,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLE,12.94,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLF,16.07,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLI,24.72,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLK,25.77,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLP,20.17,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLRE,35.37,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLU,17.71,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLV,20.59,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-02,XLY,22.9,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-02,false
+2026-09-03,DIA,19.84,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,IGV,22.0567,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.53,2026-09-01,false
+2026-09-03,QQQ,20.6031,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.65,2026-09-04,false
+2026-09-03,SMH,18.3404,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-09-03,SOX,16.9834,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-09-03,SPY,21.43,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XBI,20.38,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLB,18.11,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLC,12.96,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLE,12.85,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLF,16.32,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLI,24.98,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLK,25.92,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLP,20.12,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLRE,35.8,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLU,18.01,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLV,20.63,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-03,XLY,23.21,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-03,false
+2026-09-04,IGV,20.9863,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.39,2026-09-03,false
+2026-09-04,QQQ,20.5812,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.63,2026-09-07,false
+2026-09-04,SMH,18.8346,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-09-04,SOX,17.5654,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-09-10,DIA,19.23,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,SPY,20.97,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XBI,19.43,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLB,17.5,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLC,12.7,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLE,12.74,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLF,15.86,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLI,24.41,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLK,25.79,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLP,19.59,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLRE,34.8,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLU,17.63,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLV,19.72,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-10,XLY,22.29,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-10,false
+2026-09-11,IGV,20.4829,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.31,2026-09-10,false
+2026-09-11,QQQ,20.4319,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.64,2026-09-12,false
+2026-09-11,SMH,18.5724,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-09-11,SOX,17.2516,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-09-17,DIA,19.14,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,SPY,21.08,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XBI,19.47,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLB,17.48,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLC,12.63,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLE,12.46,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLF,15.57,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLI,24.22,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLK,26.17,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLP,19.67,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLRE,34.58,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLU,17.28,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLV,20.04,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-17,XLY,22.18,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-17,false
+2026-09-18,IGV,21.2443,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.34,2026-09-17,false
+2026-09-18,QQQ,20.6278,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.65,2026-09-20,false
+2026-09-18,SMH,18.6814,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-09-18,SOX,17.4298,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-09-24,DIA,19,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,SPY,21.29,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XBI,20.62,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLB,17.02,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLC,14.01,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLE,12.3,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLF,15.3,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLI,24.59,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLK,27.25,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLP,19.41,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLRE,33.24,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLU,16.45,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLV,20.29,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-24,XLY,21.95,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-24,false
+2026-09-25,IGV,20.5681,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.05,2026-09-24,false
+2026-09-25,QQQ,21.2147,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.63,2026-09-26,false
+2026-09-25,SMH,19.5253,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-09-25,SOX,18.0782,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-09-30,DIA,18.87,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,SPY,20.47,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XBI,20.58,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLB,16.68,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLC,13.61,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLE,12,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLF,14.97,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLI,24.37,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLK,24.8,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLP,19.12,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLRE,32.58,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLU,16.46,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLV,20.1,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-09-30,XLY,21.66,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-09-30,false
+2026-10-01,DIA,18.88,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,IGV,20.6847,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.18,2026-09-29,false
+2026-10-01,QQQ,20.0924,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.64,2026-10-02,false
+2026-10-01,SMH,18.7791,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-10-01,SOX,17.0715,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-10-01,SPY,20.43,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XBI,20.22,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLB,16.8,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLC,13.49,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLE,12.2,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLF,15,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLI,24.61,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLK,24.79,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLP,19.06,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLRE,32.44,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLU,16.57,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLV,19.83,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-01,XLY,21.65,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-01,false
+2026-10-02,IGV,20.7803,ishares_holdings_harmonic_proxy,iShares holdings fallback + Yahoo Finance estimates,98.53,2026-09-01,true
+2026-10-02,QQQ,20.3455,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.63,2026-10-03,false
+2026-10-02,SMH,19.2962,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-10-02,SOX,17.5349,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-10-15,DIA,19.26,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,SPY,20.59,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XBI,20.47,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLB,17.16,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLC,13.77,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLE,12.35,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLF,15.44,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLI,24.59,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLK,23.67,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLP,20.71,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLRE,33.53,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLU,17.37,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLV,21.33,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-15,XLY,22.6,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-15,false
+2026-10-16,IGV,20.4146,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.55,2026-10-15,false
+2026-10-16,QQQ,19.0359,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.44,2026-10-17,false
+2026-10-16,SMH,16.5049,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-10-16,SOX,14.9793,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-10-21,DIA,19.35,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,SPY,20.58,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XBI,21.18,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLB,17.4,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLC,13.34,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLE,12.38,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLF,15.63,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLI,24.59,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLK,23.56,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLP,20.82,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLRE,33.48,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLU,17.53,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLV,21.56,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-21,XLY,22.99,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-21,false
+2026-10-22,DIA,19.34,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,IGV,21.0759,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.65,2026-10-20,false
+2026-10-22,QQQ,19.156,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.42,2026-10-22,false
+2026-10-22,SMH,16.4402,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-10-22,SOX,14.8539,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-10-22,SPY,20.33,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XBI,21.39,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLB,17.51,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLC,13.2,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLE,12.22,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLF,15.82,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLI,24.32,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLK,22.75,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLP,21.5,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLRE,33.9,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLU,17.88,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLV,21.89,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-22,XLY,22.89,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-22,false
+2026-10-23,IGV,21.2457,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.72,2026-10-22,false
+2026-10-23,QQQ,18.9121,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.48,2026-10-24,false
+2026-10-23,SMH,16.1104,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-10-23,SOX,14.5398,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-10-29,DIA,19.09,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,SPY,20.44,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XBI,21.12,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLB,17.82,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLC,12.52,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLE,12.31,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLF,15.77,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLI,24.65,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLK,23.39,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLP,21.03,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLRE,34.42,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLU,17.99,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLV,22.06,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-29,XLY,22.99,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-10-29,false
+2026-10-30,IGV,21.9274,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.69,2026-10-29,false
+2026-10-30,QQQ,17.8855,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.49,2026-10-31,false
+2026-10-30,SMH,15.889,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-10-30,SOX,14.5611,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-11-05,DIA,18.71,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,SPY,19.34,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XBI,19.72,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLB,17.83,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLC,12.81,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLE,10.84,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLF,15.92,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLI,23.35,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLK,19.9,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLP,21.7,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLRE,35.8,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLU,18.01,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLV,21.91,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-05,XLY,23.36,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-05,false
+2026-11-06,IGV,20.6645,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.83,2026-11-05,false
+2026-11-06,QQQ,17.3307,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.49,2026-11-07,false
+2026-11-06,SMH,13.6919,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-11-06,SOX,12.4409,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-11-12,DIA,19,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,SPY,19.92,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XBI,18.15,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLB,17.73,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLC,13.9,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLE,11.17,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLF,16.06,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLI,24.32,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLK,21.15,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLP,21.64,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLRE,34.72,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLU,18.18,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLV,22.22,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-12,XLY,23.9,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-12,false
+2026-11-13,IGV,21.2715,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.66,2026-11-12,false
+2026-11-13,QQQ,17.8462,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.53,2026-11-14,false
+2026-11-13,SMH,14.0263,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-11-13,SOX,12.9775,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true
+2026-11-25,DIA,18.17,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,SPY,18.72,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XBI,18.61,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLB,17.36,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLC,13.51,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLE,10.52,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLF,15.58,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLI,23.27,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLK,18.66,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLP,21.69,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLRE,33.85,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLU,18,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLV,21.64,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-25,XLY,23.3,provider_fy1_harmonic,State Street Global Advisors / FactSet,100,2026-11-25,false
+2026-11-27,IGV,20.3486,ishares_holdings_harmonic_proxy,iShares official holdings + Yahoo Finance estimates,98.83,2026-11-25,false
+2026-11-27,QQQ,16.9575,top10_actual_plus_market_cap_proxy,TradingView top-10 weights + Wikipedia constituents + Yahoo estimates,99.54,2026-11-28,false
+2026-11-27,SMH,12.3069,constituent_weighted_harmonic,VanEck holdings fallback + Yahoo Finance estimates,100,2026-08-19,true
+2026-11-27,SOX,11.1718,nasdaq_official_top10_proxy,Nasdaq official top-10 weights + Yahoo Finance estimates,58.26,2025-12-31,true

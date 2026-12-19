@@ -1,0 +1,39 @@
+{
+  "series_id": "DGS10",
+  "source_name": "FRED / Federal Reserve H.15",
+  "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10",
+  "history_lookback_years": 6,
+  "minimum_valid_rows": 1000,
+  "cache_path": "data/dgs10.csv",
+  "output_path": "output/forward_erp_current.json",
+  "history_output_pattern": "output/{ticker}_forward_erp_5y.csv",
+  "tickers": ["SPY", "QQQ"],
+  "gauge_min_pp": -2,
+  "gauge_max_pp": 4,
+  "zones": [
+    {
+      "max_exclusive": 0,
+      "code": "ABSOLUTE_EXTREME_WARNING",
+      "label": "极端预警",
+      "color": "#ff6b6b"
+    },
+    {
+      "max_exclusive": 0.5,
+      "code": "VERY_LOW_RISK_PREMIUM",
+      "label": "风险溢价很低",
+      "color": "#ff9b57"
+    },
+    {
+      "max_exclusive": 1.5,
+      "code": "LOW_RISK_PREMIUM",
+      "label": "风险溢价偏低",
+      "color": "#f0c75e"
+    },
+    {
+      "max_exclusive": null,
+      "code": "NORMAL_RISK_PREMIUM",
+      "label": "风险溢价正常",
+      "color": "#65d7a0"
+    }
+  ]
+}
