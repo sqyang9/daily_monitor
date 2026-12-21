@@ -120,6 +120,7 @@ class PFSOResult:
     opp_evidence: List[str]
     next_watchlist: List[str]
     active_ledger_Payloads: List[Dict[str, Any]] = field(default_factory=list)
+    latest_ungated: Dict[str, Optional[float]] = field(default_factory=dict)  # F/O before position gate (presentation only)
 
 
 def compute_pfso(
@@ -483,6 +484,7 @@ def compute_pfso(
         return None if pd.isna(v) else float(v)
 
     latest_scores = {k: _at(k) for k in ("P", "F", "S", "O")}
+    latest_ungated = {"F": _at("F_ungated"), "O": _at("O_ungated")}
     position_dual = {"P_price": _at("P_price"), "P_val": _at("P_val")}
     latest_deltas_5d: Dict[str, Optional[float]] = {}
     for k in ("P", "F", "S", "O"):
@@ -586,7 +588,7 @@ def compute_pfso(
     if spy_val.get("feps_63d_chg") is not None and spy_val["feps_63d_chg"] > 0:
         smh_eps_txt = f"，SMH 隐含EPS 63日 {smh_val['feps_63d_chg']:+.1f}%（Fwd PE {smh_val['forward_pe']:.1f}x）" if smh_val.get("feps_63d_chg") is not None else ""
         opp_ev.append(
-            f"盈利预期尚未破位：SPY 隐含 Forward EPS 近63日变动 {spy_val['feps_63d_chg']:+.1f}%{smh_eps_txt}，下跌主要由杀估值/情绪驱动而非盈利坍塌。"
+            f"盈利预期背景：SPY 隐含 Forward EPS 近63日变动 {spy_val['feps_63d_chg']:+.1f}%{smh_eps_txt}。样本内 EPS 上修与未来收益负相关，只作背景，不写成支撑证据。"
         )
     if v5_z_d5 is not None and v5_z_d5 >= 0.25:
         opp_ev.append(f"波动风险溢价近 5 日边际改善（V5 Δz={v5_z_d5:+.2f}），恐慌冲击斜率放缓。")
@@ -730,4 +732,5 @@ def compute_pfso(
         opp_evidence=opp_ev,
         next_watchlist=watchlist,
         active_ledger_Payloads=ledger_payloads,
+        latest_ungated=latest_ungated,
     )

@@ -180,9 +180,9 @@ def render_pfso_section_html(
 
     cards_meta = [
         ("P", "P · 市场位置", "拆分价格折让与基本面估值位置（65%/35%合成，作门控开关）", False),
-        ("F", "F · 潜在脆弱性", "估值ERP压缩/盈利滞后 + 细分信用/广度/NFCI残差背离", True),
+        ("F", "F · 潜在脆弱性（门控后）", "门控后数值；F 低不等于不脆弱，未门控值见下行", True),
         ("S", "S · 现实风险压力", "＝五支柱综合分的映射，非独立证据，不重复计数", False),
-        ("O", "O · 潜在机会", "EMA降噪+3日确认的恐慌回落与信用/广度纯边际修复", True),
+        ("O", "O · 潜在机会（门控后）", "门控后数值；改善主要来自位置门，未门控修复见下行", True),
     ]
 
     cards_html: List[str] = []
@@ -200,6 +200,9 @@ def render_pfso_section_html(
             bold = "<strong>" if sk in {"价格位置子项", "基本面估值子项"} else ""
             bold_end = "</strong>" if bold else ""
             sub_rows.append(f"<div class='pfso-sub-row'><span>{bold}{_esc(sk)}{bold_end}</span><span class='mono'>{bold}{sv_s}{bold_end}</span></div>")
+        _ung = (getattr(pfso_res, "latest_ungated", {}) or {}).get(code)
+        if code in ("F", "O") and _ung is not None:
+            sub_rows.append(f"<div class='pfso-sub-row'><span>未门控值</span><span class='mono'>{_fmt_num(_ung, 0)}</span></div>")
         if code == "S":
             sub_rows.append("<div class='pfso-sub-row'><span>映射来源</span><span class='mono'>五支柱综合分</span></div>")
             sub_rows.append(
@@ -541,6 +544,7 @@ def render_pfso_brief_lines(
     if pfso_res is None:
         return []
     sc = pfso_res.latest_scores
+    ungated = getattr(pfso_res, "latest_ungated", {}) or {}
     dual = getattr(pfso_res, "position_dual", {})
     ver_id = (version_meta or {}).get("version_id", config.MODEL_VERSION_TAG)
     lines = [
@@ -549,8 +553,11 @@ def render_pfso_brief_lines(
         (
             f"- **联合识别**：**{pfso_res.joint_state}** ｜ "
             f"位置 P={_fmt_num(sc.get('P'), 0)}（价格 {_fmt_num(dual.get('P_price'),0)} / 估值 {_fmt_num(dual.get('P_val'),0)}）· "
-            f"脆弱性 F={_fmt_num(sc.get('F'), 0)} · 现实压力 S={_fmt_num(sc.get('S'), 0)}（＝综合分映射，非独立证据）· 潜在机会 O={_fmt_num(sc.get('O'), 0)}"
+            f"脆弱性 F={_fmt_num(sc.get('F'), 0)}（门控后；未门控 {_fmt_num(ungated.get('F'), 0)}，F 低不等于不脆弱）· "
+            f"现实压力 S={_fmt_num(sc.get('S'), 0)}（＝综合分映射，非独立证据）· "
+            f"潜在机会 O={_fmt_num(sc.get('O'), 0)}（门控后；未门控修复 {_fmt_num(ungated.get('O'), 0)}，改善主要来自位置门，不读作独立机会确认）"
         ),
+        "- **P/F/O 读法**：P 是位置描述、F/O 是门控后数值，与综合分同源，非独立确认；只看相对变化。",
         f"- **双向预警**：高位风险【{pfso_res.risk_alert['label']}】 ｜ 低位机会【{pfso_res.opp_alert['label']}】",
     ]
     vs = getattr(pfso_res, "valuation_summary", {}) or {}

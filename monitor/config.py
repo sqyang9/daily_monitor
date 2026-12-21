@@ -294,7 +294,7 @@ PILLAR_TEMPLATES: Dict[str, Dict[str, str]] = {
     },
     "V": {
         "pos": "隐含波动率处于3年 {vix_pct} 分位，期限结构 VIX/VIX3M={v2}（正斜率），波动风险溢价 {v5}，期权定价平稳。",
-        "neg": "隐含波动处于3年 {vix_pct} 分位，期限结构 VIX/VIX3M={v2}（>1为倒挂），VVIX={v4}，市场正在为近端尾部风险付费。",
+        "neg": "隐含波动处于3年 {vix_pct} 分位，期限结构 VIX/VIX3M={v2}（>1为倒挂），VVIX={v4}。",
     },
     "C": {
         "pos": "高收益信用代理 HYG/IEF 63日变动 {c1}、20日变动 {c2}，信用利差稳定，未见系统性再定价迹象。",

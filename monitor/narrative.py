@@ -95,24 +95,23 @@ def compute_ai_tilt(
     regime: Optional[str],
     indicator_details: Dict[str, Dict[str, Any]],
 ) -> Dict[str, str]:
-    """Compute AI/semiconductor sector tilt (never single-stock advice)."""
+    """AI/semiconductor relative-strength description (not a tilt instruction).
+
+    Logic review (2026-12-21): the leadership score describes已发生的
+    relative strength; in-sample it has no discrimination for future
+    SMH-SPY relative return, so 超配/低配 labels were retired.
+    """
     if ai_score is None or pd.isna(ai_score):
-        return {"label": "标配（数据不足）", "raw_label": "标配", "reason": "AI/半导体板块指标数据不完整。"}
+        return {"label": "相对强弱数据不足", "raw_label": "数据不足", "reason": "AI/半导体板块指标数据不完整。"}
 
     val = float(ai_score)
     if val > config.AI_TILT_OVERWEIGHT_THRESHOLD:
-        raw_label = "超配"
+        raw_label = "相对强弱偏强"
     elif val < config.AI_TILT_UNDERWEIGHT_THRESHOLD:
-        raw_label = "低配"
+        raw_label = "相对强弱偏弱"
     else:
-        raw_label = "标配"
-
-    rank = config.REGIME_RANK.get(regime or "", 2)
-    caution_rank = config.REGIME_RANK["谨慎"]
-    if raw_label == "超配" and regime in config.REGIME_RANK and rank <= caution_rank:
-        label = "标配（领导力强但系统性风险压制）"
-    else:
-        label = raw_label
+        raw_label = "相对强弱中性"
+    label = raw_label
 
     s1 = indicator_details.get("S1", {}).get("raw")
     s2 = indicator_details.get("S2", {}).get("raw")
@@ -123,6 +122,7 @@ def compute_ai_tilt(
         f"SMH 偏离200日线 {_fmt_num(s2, 1, True, '%')}，"
         f"QQQ/SPY 63日 {_fmt_num(s3, 1, True, '%')}，"
         f"SMH 20日实现波动 {_fmt_num(s4, 1, False, '%')}。"
+        "只说明已发生的相对强弱；样本内对未来相对收益无区分度，不给超配/低配指令。"
     )
     return {"label": label, "raw_label": raw_label, "reason": reason}
 
@@ -196,14 +196,14 @@ def build_triggers(bundle: IndicatorBundle, eval_ts: pd.Timestamp) -> List[Dict[
             ),
             "threshold": f"{spy_200:.2f}（0.0%）" if spy_200 is not None else "200DMA",
             "status": classify_trigger_status(spy_dist, 0.0, trigger_when="below", ref_span=10.0),
-            "implication": "跌破 200DMA 且叠加信用转负将触发 G2 护栏，趋势结构转入下行象限，应收紧风险预算。",
+            "implication": "已发生的趋势状态；与信用转负叠加时 G2 上限为中性。样本内触发状态未来收益并不差，只作路径风险提示，不下收紧指令。",
         },
         {
             "name": "波动率期限结构（VIX/VIX3M）",
             "current": _fmt_num(v2, 3),
             "threshold": "1.000",
             "status": classify_trigger_status(v2, 1.0, trigger_when="above", ref_span=0.20),
-            "implication": "突破 1.00 即期限倒挂，触发 G1 护栏（上限压至谨慎），提示近端事件/流动性风险急剧升温。",
+            "implication": "突破 1.00 即期限倒挂，G1 上限为谨慎；只报状态与路径含义，不下指令。",
         },
         {
             "name": "高收益信用代理（HYG/IEF）",
@@ -214,14 +214,14 @@ def build_triggers(bundle: IndicatorBundle, eval_ts: pd.Timestamp) -> List[Dict[
             )
             if hyg_low63 is not None
             else "数据缺失",
-            "implication": "跌破 63 日低点意味着信用利差加速走阔，股市调整往往从情绪冲击演变为信用收缩。",
+            "implication": "跌破 63 日低点是信用代理已走弱的状态描述；只作路径风险提示，不下指令。",
         },
         {
             "name": "美元兑日元 21 日变化（套息压力）",
             "current": _fmt_num(m1, 2, True, "%"),
             "threshold": "-3.00%",
             "status": classify_trigger_status(m1, -3.0, trigger_when="below", ref_span=3.0),
-            "implication": "21 日跌幅超过 3%（日元急升）对应日元套息交易去杠杆，对美股高 beta 与科技敞口形成跨资产抽血。",
+            "implication": "21 日跌幅超过 3%（日元急升）是已发生的跨资产状态；样本内触发后未来收益反而偏好，只报状态，不下指令。",
         },
         {
             "name": "半导体 ETF（SMH）相对 50 日均线",
@@ -232,14 +232,14 @@ def build_triggers(bundle: IndicatorBundle, eval_ts: pd.Timestamp) -> List[Dict[
             ),
             "threshold": f"{smh_50:.2f}（0.0%）" if smh_50 is not None else "50DMA",
             "status": classify_trigger_status(smh_dist, 0.0, trigger_when="below", ref_span=10.0),
-            "implication": "跌破 50DMA 说明 AI/半导体领涨主线中期动能转弱，应下调板块倾斜并收紧止损。",
+            "implication": "AI/半导体相对强弱已转弱的状态描述；样本内对相对收益无区分度，不下调倾斜、不下指令。",
         },
         {
             "name": "净流动性 4 周变化",
             "current": _fmt_num(net_liq_4w, 2, True, "%"),
             "threshold": "0.00%",
             "status": classify_trigger_status(net_liq_4w, 0.0, trigger_when="below", ref_span=2.0),
-            "implication": "转负意味着美联储资产负债表扣减 TGA/RRP 后出现净回笼，市场增量流动性缓冲消失。",
+            "implication": "转负是净流动性 4 周净回笼的已发生状态；只作背景与路径提示，不下指令。",
         },
     ]
 
@@ -304,7 +304,10 @@ def build_narrative(
         phase_tag = f" · {phase}" if phase else ""
         one_liner = f"{regime}{phase_tag}（综合 {comp_now:+.2f}，置信度{conf}）——{driver_text}；{delta_text}。"
         if scoring_res.latest_guardrails:
-            one_liner += f"护栏：{'；'.join(scoring_res.latest_guardrails)}。"
+            raw_rank = config.REGIME_RANK.get(scoring_res.latest_regime_raw or "", 2)
+            bound = config.REGIME_RANK.get(regime or "", 2) < raw_rank
+            bind_text = "护栏实际绑定并压低档位" if bound else "当前档位本就在上限之下，护栏未实际绑定"
+            one_liner += f"护栏状态：{'；'.join(scoring_res.latest_guardrails)}（{bind_text}）。"
 
     # 2. Top 3 core judgments (sorted by |pillar_score * pillar_weight|)
     vix_3y_pct_s = bundle.aux.get("VIX_3Y_PCT", pd.Series(dtype="float64"))
@@ -344,6 +347,14 @@ def build_narrative(
     for p, score in ranked_pillars[:3]:
         polarity = "pos" if score >= 0 else "neg"
         meaning = config.PILLAR_TEMPLATES[p][polarity].format(**tpl_ctx)
+        if p == "V" and polarity == "neg":
+            v2_raw = details.get("V2", {}).get("raw")
+            if v2_raw is not None and not pd.isna(v2_raw) and float(v2_raw) >= 1.0:
+                meaning += "期限已倒挂，近端定价高于远端。"
+            elif v2_raw is not None and not pd.isna(v2_raw) and float(v2_raw) >= 0.92:
+                meaning += "期限接近倒挂区。"
+            else:
+                meaning += "期限未倒挂，不读作市场为近端尾部风险付费。"
         core_judgments.append(
             {
                 "pillar": p,

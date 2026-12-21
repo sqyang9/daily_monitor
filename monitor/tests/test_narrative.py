@@ -22,20 +22,20 @@ class TestNarrative(unittest.TestCase):
         self.assertEqual(narrative.classify_trigger_status(0.97, 1.0, trigger_when="above", ref_span=0.20), "接近")
         self.assertEqual(narrative.classify_trigger_status(0.88, 1.0, trigger_when="above", ref_span=0.20), "安全")
 
-    def test_ai_tilt_downgraded_when_regime_caution_or_defensive(self) -> None:
+    def test_ai_relative_strength_description_no_tilt(self) -> None:
         details = {"S1": {"raw": 10.0}, "S2": {"raw": 15.0}, "S3": {"raw": 3.0}, "S4": {"raw": 25.0}}
 
         t_bull = narrative.compute_ai_tilt(0.8, "偏多", details)
-        self.assertEqual(t_bull["label"], "超配")
+        self.assertEqual(t_bull["label"], "相对强弱偏强")
 
         t_caut = narrative.compute_ai_tilt(0.8, "谨慎", details)
-        self.assertEqual(t_caut["label"], "标配（领导力强但系统性风险压制）")
+        self.assertEqual(t_caut["label"], "相对强弱偏强")
 
         t_def = narrative.compute_ai_tilt(0.8, "防守", details)
-        self.assertEqual(t_def["label"], "标配（领导力强但系统性风险压制）")
+        self.assertEqual(t_def["label"], "相对强弱偏强")
 
         t_under = narrative.compute_ai_tilt(-0.8, "偏多", details)
-        self.assertEqual(t_under["label"], "低配")
+        self.assertEqual(t_under["label"], "相对强弱偏弱")
 
     def test_one_liner_contains_regime_and_confidence(self) -> None:
         idx = pd.bdate_range("2025-01-01", periods=10)

@@ -312,8 +312,89 @@ def render_bottom_rhythm_lines(scoring_res: ScoringResult) -> List[str]:
         )
     lines.append(
         "- *依据 bottom_test 因果事件研究（t+1 入场）：防守进入 24 次、反弹触发 11 次完整样本，"
-        "样本小且带样本内成分，只给赔率与节奏，不构成投资建议。*"
+        "样本小且带样本内成分，只给赔率与节奏，不构成投资建议。0.9 反弹线在 0.6–1.05 阈值扫描中不特殊，"
+        "只读作反弹了一段、还没确认，不读作精确扳机。*"
     )
+    return lines
+
+
+def reading_state(scoring_res: ScoringResult) -> Dict[str, Any]:
+    """Presentation-only decomposition (logic_review 2026-12-21).
+
+    Splits the composite into同期压力 (V/T/C, negative forward-return IC)
+    vs慢变量背景 (L/M), weight-perturbation band, and distance to the
+    nearest regime boundary in daily-change noise units. No parameter,
+    weight or threshold is changed; values are renormalized over the
+    pillars that actually scored.
+    """
+    pillars = scoring_res.latest_pillars or {}
+
+    def _wavg(codes, weights=None):
+        num = den = 0.0
+        for c in codes:
+            v = pillars.get(c)
+            if v is None or pd.isna(v):
+                continue
+            w = 1.0 if weights is None else weights.get(c, 0.0)
+            num += float(v) * w
+            den += w
+        return (num / den) if den > 0 else None
+
+    w = config.PILLAR_WEIGHTS
+    comp = scoring_res.latest_composite
+    thresholds = [t for t, _ in config.REGIME_THRESHOLDS]
+    nearest = min(thresholds, key=lambda t: abs(comp - t)) if comp is not None else None
+    daily_sd = None
+    hist = scoring_res.history
+    if hist is not None and "composite" in hist.columns:
+        diffs = hist["composite"].astype(float).diff().dropna()
+        if len(diffs) >= 20:
+            daily_sd = float(diffs.std())
+    dist = abs(comp - nearest) if (comp is not None and nearest is not None) else None
+    return {
+        "pressure": _wavg(["V", "T", "C"], w),
+        "slow": _wavg(["L", "M"], w),
+        "equal_weight": _wavg(list(config.CORE_PILLARS)),
+        "drop_v": _wavg(["L", "C", "T", "M"], w),
+        "drop_t": _wavg(["L", "V", "C", "M"], w),
+        "nearest_threshold": nearest,
+        "distance": dist,
+        "daily_sd": daily_sd,
+        "noise_units": (dist / daily_sd) if (dist is not None and daily_sd) else None,
+    }
+
+
+def render_reading_lines(scoring_res: ScoringResult) -> List[str]:
+    """Brief section:压力温度计读法（拆分/扰动带/噪声距离），只改呈现。"""
+    comp = scoring_res.latest_composite
+    if comp is None:
+        return ["", "## 市场状态读法（压力温度计）",
+                "- 综合分数据不足，本节不给拆分读数；档位不读成精确测量。"]
+    st = reading_state(scoring_res)
+    regime = scoring_res.latest_regime or "数据不足"
+    lines = [
+        "",
+        "## 市场状态读法（压力温度计）",
+        f"- **压力温度：{regime}区；路径偏颠与否看这个分数，收益方向不由这个分数预测。**"
+        f"综合分 {_fmt_num(comp, 2, True)}，距最近档位线 {_fmt_num(st['nearest_threshold'], 2, True)} "
+        f"只有 {_fmt_num(st['distance'], 2)}，约 {_fmt_num(st['noise_units'], 1)} 个日变动标准差"
+        f"（日变动 sd {_fmt_num(st['daily_sd'], 3)}）——档位在边界噪声内，不读成精确测量。",
+        f"- **权重扰动带**：等权 {_fmt_num(st['equal_weight'], 2, True)}、"
+        f"去波动柱 {_fmt_num(st['drop_v'], 2, True)}、去趋势柱 {_fmt_num(st['drop_t'], 2, True)}。"
+        "同一天换合理权重，标签可在相邻档位之间变；扰动带只呈现不确定性，不改冻结权重。",
+        f"- **拆开看**：同期压力分（波动/趋势/信用）{_fmt_num(st['pressure'], 2, True)}，"
+        f"慢变量背景分（流动性/宏观）{_fmt_num(st['slow'], 2, True)}。"
+        "前者是已发生的压力、样本内对未来收益方向为负；后者是慢变量背景。两者含义不同，不再混读成一个顺风/逆风判断。",
+        "- **能说/不能说**：能说当前压力与接下来路径颠簸（样本内综合分与未来波动关系最稳，防守后回撤更深）；"
+        "不能说分数低所以未来收益差（样本内防守桶 63 日中位反而好于进攻桶）。低分给的是赔率与路径预算，不是看空结论。",
+    ]
+    if scoring_res.latest_guardrails:
+        raw_rank = config.REGIME_RANK.get(scoring_res.latest_regime_raw or "", 2)
+        bound = config.REGIME_RANK.get(regime, 2) < raw_rank
+        lines.append(
+            "- **护栏状态（只报状态）**：" + "；".join(scoring_res.latest_guardrails)
+            + ("。护栏实际绑定并压低档位。" if bound else "。当前档位本就在上限之下，护栏未实际绑定，不写护栏生效。")
+        )
     return lines
 
 
@@ -332,15 +413,18 @@ def render_brief_md(
         f"# 市场状态 · 客观参考简报（{scoring_res.asof_date}）",
         "",
         f"> **{narrative['one_liner']}**",
+    ]
+    lines.extend(render_reading_lines(scoring_res))
+    lines.extend([
         "",
         "## 行动参考（1周–3个月）",
         f"- **周期相位**：{scoring_res.latest_phase or '—'} — {narrative.get('phase_guidance', '')}",
         f"- **风险预算（环境层，非仓位指令）**：{narrative['actions']['risk_budget']}（状态：{regime}，综合分 {comp_s}）",
         f"- **保护工具参考**：{narrative['actions']['hedge_tool']}",
-        f"- **AI/半导体倾斜**：{narrative['actions']['ai_tilt']} — {narrative['actions']['ai_reason']}",
+        f"- **AI/半导体相对强弱**：{narrative['actions']['ai_tilt']} — {narrative['actions']['ai_reason']}",
         "",
         "## 核心判断",
-    ]
+    ])
     for item in narrative["core_judgments"]:
         lines.append(f"- {item['text']}")
 
@@ -876,9 +960,14 @@ def render_html(
     guardrail_html = ""
     if scoring_res.latest_guardrails:
         items = "".join(f"<li>{_esc(g)}</li>" for g in scoring_res.latest_guardrails)
+        _raw_rank = config.REGIME_RANK.get(scoring_res.latest_regime_raw or "", 2)
+        _bound = config.REGIME_RANK.get(regime, 2) < _raw_rank
+        _g_title = "护栏实际绑定" if _bound else "护栏状态（未实际绑定）"
+        _g_note = ("护栏已压低档位；仅向下收紧，不向上抬升。" if _bound
+                   else "当前档位本就在上限之下，护栏未实际绑定，不读作护栏生效。")
         guardrail_html = (
-            f'<div class="guardrail-box"><strong>护栏生效</strong><ul>{items}</ul>'
-            f'<div class="guardrail-note">护栏仅向下收紧状态上限，不向上抬升。</div></div>'
+            f'<div class="guardrail-box"><strong>{_g_title}</strong><ul>{items}</ul>'
+            f'<div class="guardrail-note">{_g_note}</div></div>'
         )
 
     # Phase badge & note
@@ -1583,10 +1672,10 @@ def render_html(
         <div class="card-guide">是否保护、保护多少由主观仓位决定；低位修复或高波阶段不追高买保护。</div>
       </div>
       <div class="card">
-        <div class="label">AI / 半导体板块倾斜</div>
+        <div class="label">AI / 半导体相对强弱</div>
         <div class="val">{_esc(narrative["actions"]["ai_tilt"])}</div>
-        <div class="small muted">独立于综合分，仅作板块配置参考</div>
-        <div class="card-guide">由 SMH/QQQ 相对强弱、200 日线与波动率决定；系统状态 ≤ 谨慎时不给超配。</div>
+        <div class="small muted">独立于综合分，只描述已发生的相对强弱</div>
+        <div class="card-guide">由 SMH/QQQ 相对强弱、200 日线与波动率描述；样本内对未来相对收益无区分度，不给超配/低配指令。</div>
       </div>
     </div>
     {phase_box_html}
@@ -1599,7 +1688,7 @@ def render_html(
     <ul class="judgments">{judgments_html}</ul>
     <p class="explain">按「|支柱分 × 权重|」列出当下影响力最大的三个维度，分值为正代表顺风、为负代表逆风。</p>
     <div class="card" style="margin-top:16px;">
-      <strong>板块倾斜依据：</strong>{_esc(narrative["actions"]["ai_reason"])}
+      <strong>相对强弱依据：</strong>{_esc(narrative["actions"]["ai_reason"])}
       {ai_details_html}
     </div>
   </section>
