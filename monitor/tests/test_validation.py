@@ -31,7 +31,7 @@ class TestValidation(unittest.TestCase):
         px = [100.0] * 140
         px[10] = 90.0   # -10% trough inside 63d
         px[30] = 115.0  # +15% peak inside 63d
-        px[63] = 108.0  # +8% at day 63
+        px[64] = 108.0  # +8% 63d after t+1 entry (causal entry, fatal-1)
         close = pd.Series(px, index=idx)
         exc = validation.compute_excursion_metrics(close)
 

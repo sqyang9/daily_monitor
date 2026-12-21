@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -70,9 +71,31 @@ def _read_git_commit(project_root: Path = config.PROJECT_ROOT) -> str:
         return "nogit"
 
 
+def _config_payload() -> Dict[str, Any]:
+    """Every serializable config constant, so any threshold edit moves the fingerprint."""
+    payload: Dict[str, Any] = {}
+    for name in dir(config):
+        if name.startswith("_") or name.islower():
+            continue
+        val = getattr(config, name)
+        if isinstance(val, (str, int, float, bool, list, dict, tuple)) and not isinstance(val, Path):
+            payload[name] = val
+    return payload
+
+
+def compute_code_hash(project_root: Path = config.PROJECT_ROOT) -> str:
+    """Hash of monitor/*.py source tree; any code edit (dirty or not) moves version_id."""
+    h = hashlib.sha256()
+    for p in sorted((project_root / "monitor").glob("*.py")):
+        h.update(p.name.encode("utf-8"))
+        h.update(p.read_bytes())
+    return h.hexdigest()[:10]
+
+
 def compute_config_hash() -> str:
-    """Compute deterministic SHA-256 short digest over scoring weights, indicator specs, and alert thresholds."""
+    """Deterministic digest over ALL config constants + indicator specs (fatal-7 fix)."""
     payload = {
+        "all_config": _config_payload(),
         "model_tag": config.MODEL_VERSION_TAG,
         "pillar_weights": config.PILLAR_WEIGHTS,
         "z_window": config.Z_WINDOW,
@@ -104,19 +127,79 @@ def compute_config_hash() -> str:
             "opp_l2": [config.OPP_ALERT_L2_MAX_P, config.OPP_ALERT_L2_MIN_O],
         },
     }
-    canon = json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+    canon = json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canon.encode("utf-8")).hexdigest()[:10]
 
 
 def get_version_meta(project_root: Path = config.PROJECT_ROOT) -> Dict[str, str]:
     git_sha = _read_git_commit(project_root)
     cfg_hash = compute_config_hash()
+    code_hash = compute_code_hash(project_root)
     return {
         "model_version": config.MODEL_VERSION_TAG,
         "git_commit": git_sha,
         "config_hash": cfg_hash,
-        "version_id": f"{config.MODEL_VERSION_TAG}@{git_sha}:{cfg_hash}",
+        "code_hash": code_hash,
+        # code hash in the id: a dirty tree can no longer masquerade as HEAD
+        "version_id": f"{config.MODEL_VERSION_TAG}@{git_sha}:{cfg_hash}+code{code_hash}",
     }
+
+
+VALID_ORIGINS = {"live", "backfill", "replay", "offline"}
+VALID_SIGNAL_TYPES = {"risk", "opportunity"}
+
+
+class LedgerCorruptError(RuntimeError):
+    pass
+
+
+def determine_origin(
+    *,
+    eval_date: str,
+    calendar: pd.DatetimeIndex,
+    issued_date: str,
+    offline: bool = False,
+) -> str:
+    """Live eligibility (fatal-6): only the latest trading day, issued
+    within one trading day of it, and not an offline/historical rerun.
+    Anything else is replay/offline and never counted as live."""
+    if offline:
+        return "offline"
+    try:
+        ev = pd.Timestamp(eval_date).normalize()
+        issued = pd.Timestamp(issued_date).normalize()
+    except Exception:
+        return "replay"
+    if len(calendar) == 0 or ev != calendar[-1].normalize():
+        return "replay"
+    # issued may be eval day (post-close) or the next trading day;
+    # allow weekend/holiday calendar slack up to 4 days, never before eval
+    if issued < ev or (issued - ev).days > 4:
+        return "replay"
+    return "live"
+
+
+def _record_hash(rec: Dict[str, Any], prev_hash: str) -> str:
+    body = {k: v for k, v in rec.items() if k not in ("record_hash", "prev_hash")}
+    canon = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256((prev_hash + "|" + canon).encode("utf-8")).hexdigest()
+
+
+def verify_ledger_chain(records: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Verify hash chain. Legacy records without hashes are a flagged prefix."""
+    prev = "GENESIS"
+    legacy = 0
+    for i, rec in enumerate(records):
+        if "record_hash" not in rec:
+            legacy += 1
+            prev = _record_hash(rec, prev)
+            continue
+        if rec.get("prev_hash") != prev:
+            return {"ok": False, "legacy_prefix": legacy, "broken_at": i, "reason": "prev_hash mismatch"}
+        if _record_hash(rec, prev) != rec["record_hash"]:
+            return {"ok": False, "legacy_prefix": legacy, "broken_at": i, "reason": "record_hash mismatch (tampered)"}
+        prev = rec["record_hash"]
+    return {"ok": True, "legacy_prefix": legacy, "broken_at": None, "reason": ""}
 
 
 def _round_opt(val: Optional[float], digits: int = 4) -> Optional[float]:
@@ -170,24 +253,49 @@ def append_composite_run(
         if write_header:
             writer.writeheader()
         writer.writerow(row)
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def load_signals_ledger(path: Path = config.SIGNALS_LEDGER_PATH) -> List[Dict[str, Any]]:
-    """Read all immutable signal records from JSONL ledger."""
+    """Read ledger records. Corrupt lines raise instead of being silently
+    swallowed (fatal-5): a torn line must be visible, not vanish."""
     if not path.exists():
         return []
     records: List[Dict[str, Any]] = []
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
+    for lineno, raw_line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         line = raw_line.strip()
         if not line:
             continue
         try:
             obj = json.loads(line)
-            if isinstance(obj, dict):
-                records.append(obj)
-        except Exception:
-            continue
+        except Exception as exc:
+            raise LedgerCorruptError(f"{path}:{lineno}: unparseable ledger line") from exc
+        if not isinstance(obj, dict):
+            raise LedgerCorruptError(f"{path}:{lineno}: ledger line is not an object")
+        records.append(obj)
     return records
+
+
+def _validate_signal(sig: Dict[str, Any]) -> Optional[str]:
+    """Schema gate on append: bad records never enter (and poison) the ledger."""
+    if str(sig.get("signal_type", "")) not in VALID_SIGNAL_TYPES:
+        return "unknown signal_type"
+    if str(sig.get("origin", "live")) not in VALID_ORIGINS:
+        return "unknown origin"
+    try:
+        lvl = int(sig.get("level", 0))
+    except Exception:
+        return "bad level"
+    if lvl not in (1, 2):
+        return "level out of range"
+    try:
+        ev = pd.Timestamp(str(sig.get("eval_date", "")))
+        if pd.isna(ev) or ev.year < 1990 or ev.year > 2100:
+            return "bad eval_date"
+    except Exception:
+        return "bad eval_date"
+    return None
 
 
 def record_signals(
@@ -217,6 +325,13 @@ def record_signals(
     }
     pos_map = {dt.strftime("%Y-%m-%d"): idx for idx, dt in enumerate(calendar)}
 
+    chain = verify_ledger_chain(existing)
+    if not chain["ok"]:
+        raise LedgerCorruptError(f"ledger hash chain broken at record {chain['broken_at']}: {chain['reason']}")
+    prev_hash = "GENESIS"
+    for r in existing:
+        prev_hash = r.get("record_hash") or _record_hash(r, prev_hash)
+
     appended: List[Dict[str, Any]] = []
     with path.open("a", encoding="utf-8") as f:
         for sig in new_signals:
@@ -225,6 +340,8 @@ def record_signals(
             lvl = int(sig["level"])
             orig = str(sig.get("origin", "live"))
             if lvl <= 0:
+                continue
+            if _validate_signal(sig) is not None:
                 continue
 
             key = (ev_dt, s_type, lvl, orig)
@@ -246,9 +363,15 @@ def record_signals(
                     if lvl <= max_prior_lvl:
                         continue
 
-            f.write(json.dumps(sig, ensure_ascii=False, separators=(",", ":")) + "\n")
+            rec = dict(sig)
+            rec["prev_hash"] = prev_hash
+            rec["record_hash"] = _record_hash(rec, prev_hash)
+            f.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+            prev_hash = rec["record_hash"]
             exact_keys.add(key)
-            appended.append(sig)
+            appended.append(rec)
 
     return appended
 
@@ -301,6 +424,9 @@ def evaluate_ledger_outcomes(
         else:
             p0 = pos_map[dt_str]
 
+        # Causal entry (fatal-1): signal is known after eval-day close,
+        # so outcomes are measured from the NEXT trading day close.
+        p0 = min(p0 + 1, len(cal) - 1)
         p_end = len(cal) - 1
         elapsed = max(0, p_end - p0)
         px0 = float(spy.iloc[p0])
@@ -357,7 +483,12 @@ def evaluate_ledger_outcomes(
                 ):
                     invalid_reason = "条件失效（广度信用扩散突破）"
 
-        if s_type == "risk":
+        if s_type not in VALID_SIGNAL_TYPES:
+            verdict, tone = "待评估（未知信号类型）", "mid"
+        elif s_type == "opportunity" and invalid_reason:
+            # Invalidation is terminal: a later rally does not rescue it.
+            verdict, tone = invalid_reason, "neg"
+        elif s_type == "risk":
             if mdd_63 is not None and mdd_63 <= config.VAL_DRAWDOWN_SEVERE_THRESH:
                 verdict, tone = "命中（深幅回撤）", "ok"
             elif mdd_63 is not None and mdd_63 <= config.VAL_DRAWDOWN_MOD_THRESH:

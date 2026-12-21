@@ -87,9 +87,12 @@ def build_indicators(market: MarketData, sources: Sources) -> IndicatorBundle:
 
     # Prepare cleaned raw inputs
     liq_dates = sources.liq_source_dates
-    # For net_liq_bil & LSI, use the freshest/oldest of walcl/tga/rrp as cutoff if available
+    # For net_liq_bil & LSI the observation date is the OLDEST of
+    # walcl/tga/rrp: the composite is only as current as its stalest
+    # input (deep_audit fatal-3; was max(), which topped L1/L2 up to
+    # the freshest component date).
     net_liq_cutoffs = [liq_dates[k] for k in ("walcl", "tga", "rrp") if k in liq_dates]
-    net_liq_cutoff = max(net_liq_cutoffs) if net_liq_cutoffs else None
+    net_liq_cutoff = min(net_liq_cutoffs) if net_liq_cutoffs else None
 
     raw_inputs: Dict[str, Tuple[pd.Series, int]] = {
         # Market daily series (ffill limit = 5)
@@ -161,6 +164,12 @@ def build_indicators(market: MarketData, sources: Sources) -> IndicatorBundle:
             continue
         series_last_dates[key] = raw_s.index.max().strftime("%Y-%m-%d") if not raw_s.empty else None
         aligned[key], obs[key] = _align_to_calendar(raw_s, calendar, ffill_limit=limit)
+        # Publication lag (fatal-1): value dated t is usable only at
+        # t+lag trading days. obs_dates keep the true observation date,
+        # so freshness accounting stays honest.
+        lag = config.RELEASE_LAG_TRADING_DAYS.get(key, 0)
+        if lag:
+            aligned[key] = aligned[key].shift(lag)
 
     spy = aligned["SPY"]
     qqq = aligned["QQQ"]

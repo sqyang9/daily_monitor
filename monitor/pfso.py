@@ -615,11 +615,11 @@ def compute_pfso(
 
     s_txt = f"{latest_scores['S']:.0f}" if latest_scores["S"] is not None else "—"
     if r_lvl >= 2:
-        calib = f"现实压力 S={s_txt} 尚低，但高位估值/结构背离确认（{RISK_LEVEL_LABELS[r_lvl]}）：建议取参考 Beta 区间下沿，趁波动率偏低提前增配保护。"
+        calib = f"现实压力 S={s_txt} 尚低，但高位估值/结构背离确认（{RISK_LEVEL_LABELS[r_lvl]}）：风险预算收紧，趁波动率偏低可考虑提前布局保护（比例由主观仓位决定）。"
     elif r_lvl == 1:
         calib = f"高位脆弱性抬升（{RISK_LEVEL_LABELS[r_lvl]}）：维持基础仓位但不再追高加杠杆，盯紧 ERP 与信用利差背离。"
     elif o_lvl >= 2:
-        calib = f"现实压力 S={s_txt} 虽高，但经 EMA 降噪与 3 日确认已触发「{OPP_LEVEL_LABELS[o_lvl]}」且盈利预期稳健：避免底部顺周期砍仓，可分批向 Beta 区间上沿做左侧再平衡。"
+        calib = f"现实压力 S={s_txt} 虽高，但经 EMA 降噪与 3 日确认已触发「{OPP_LEVEL_LABELS[o_lvl]}」且盈利预期稳健：避免底部顺周期砍仓，可按分批节奏左侧再平衡（单批克制，等信用/广度确认）。"
     elif o_lvl == 1:
         calib = f"现实压力 S={s_txt} 提示波动未平，同时 3 日确认触发「{OPP_LEVEL_LABELS[o_lvl]}」：避免情绪化杀跌，保留现金弹性等待信用与期限结构进一步转正。"
     elif latest_scores["S"] is not None and latest_scores["S"] >= 75.0:

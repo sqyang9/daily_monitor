@@ -222,7 +222,11 @@ def refresh_live_anchors(
         if sub.empty:
             return False
         last_dt = pd.to_datetime(sub["as_of"], errors="coerce").max()
-        return pd.notna(last_dt) and (asof_ts - last_dt.normalize()).days <= max_age_days
+        if pd.isna(last_dt):
+            return False
+        age = (asof_ts - last_dt.normalize()).days
+        # Negative age = future-dated anchor (Beijing stamp); never fresh.
+        return 0 <= age <= max_age_days
 
     new_rows: List[Dict[str, Any]] = []
 
@@ -337,12 +341,16 @@ def build_valuation_bundle(
         if adf.empty:
             continue
 
-        # Strictly causal carried-forward implied_eps (no future anchor lookahead!)
-        # For the pre-first-anchor tail in late 2021 -> 2022-03, backfill only up to 90 trading days so 5Y window matches 05_forwardPE跟踪
+        # Strictly causal carried-forward implied_eps. No bfill and no
+        # interpolation: pre-first-anchor history is NaN, charts use the
+        # same causal series as scoring (deep_audit valuation lookahead).
+        # Anchors dated after the calendar end are not yet visible.
+        adf = adf[adf.index <= calendar[-1]]
+        if adf.empty:
+            continue
         union_idx = calendar.union(adf.index).sort_values()
-        eps_causal = adf["implied_eps"].reindex(union_idx).ffill().bfill(limit=90).reindex(calendar)
-        # Also compute smooth interpolated EPS strictly for visual chart parity if needed, while scoring uses `eps_causal`
-        eps_interp = adf["implied_eps"].reindex(union_idx).interpolate(method="time").ffill().bfill(limit=90).reindex(calendar)
+        eps_causal = adf["implied_eps"].reindex(union_idx).ffill().reindex(calendar)
+        eps_interp = eps_causal
 
         fpe_causal = px / eps_causal.replace(0.0, np.nan)
         fpe_chart = px / eps_interp.replace(0.0, np.nan)
@@ -365,8 +373,20 @@ def build_valuation_bundle(
             erp_s = out_df[f"{tkr}_ERP"].dropna() if f"{tkr}_ERP" in out_df.columns else pd.Series(dtype="float64")
             cur_erp = float(erp_s.iloc[-1]) if not erp_s.empty else None
             erp_pct = float((erp_s <= cur_erp).mean() * 100.0) if (cur_erp is not None and len(erp_s) > 20) else None
+            anchor_age = int((calendar[-1] - adf.index[-1]).days)
+            anchor_stale = anchor_age < 0 or anchor_age > config.VALUATION_ANCHOR_MAX_AGE_DAYS
+            if anchor_stale:
+                vb.warnings.append(f"val_anchor_stale:{tkr}:{anchor_age}d")
+            subset_note = None
+            if tkr == "QQQ":
+                subset_note = f"前20大成分子集（权重合计{sum(QQQ_TOP_WEIGHTS.values()):.1f}%），非全成分"
+            elif tkr == "SMH":
+                subset_note = f"前20大成分子集（权重合计{sum(SMH_WEIGHTS.values()):.1f}%），非全成分"
             vb.current[tkr] = {
                 "ticker": tkr,
+                "anchor_age_days": anchor_age,
+                "anchor_stale": anchor_stale,
+                "subset_note": subset_note,
                 "date": valid_fpe.index[-1].strftime("%Y-%m-%d"),
                 "forward_pe": round(cur_fpe, 2),
                 "fpe_5y_pct": round(pct_5y, 1),

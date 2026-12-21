@@ -46,18 +46,19 @@ LONG_CYCLE_REPLAY_WINDOWS: List[Tuple[str, str, str]] = [
 
 
 def compute_excursion_metrics(close: pd.Series) -> pd.DataFrame:
-    """Compute forward returns (21/63/126d) and 63d/126d forward MAE (max drawdown) & MFE (max gain)."""
+    """Forward metrics with causal t+1 entry (fatal-1): entry at t+1 close."""
     s = pd.to_numeric(close, errors="coerce").astype("float64")
     df = pd.DataFrame(index=s.index)
+    entry = s.shift(-1)
     for h in (5, 21, 63, 126):
-        df[f"fwd_{h}d"] = s.shift(-h) / s - 1.0
+        df[f"fwd_{h}d"] = s.shift(-1 - h) / entry - 1.0
 
-    fut_min63 = s.shift(-1).iloc[::-1].rolling(63, min_periods=63).min().iloc[::-1]
-    fut_max63 = s.shift(-1).iloc[::-1].rolling(63, min_periods=63).max().iloc[::-1]
-    fut_min126 = s.shift(-1).iloc[::-1].rolling(126, min_periods=126).min().iloc[::-1]
-    df["mae_63d"] = (fut_min63 / s - 1.0).clip(upper=0.0)
-    df["mfe_63d"] = (fut_max63 / s - 1.0).clip(lower=0.0)
-    df["mae_126d"] = (fut_min126 / s - 1.0).clip(upper=0.0)
+    fut_min63 = s.shift(-2).iloc[::-1].rolling(63, min_periods=63).min().iloc[::-1]
+    fut_max63 = s.shift(-2).iloc[::-1].rolling(63, min_periods=63).max().iloc[::-1]
+    fut_min126 = s.shift(-2).iloc[::-1].rolling(126, min_periods=126).min().iloc[::-1]
+    df["mae_63d"] = (fut_min63 / entry - 1.0).clip(upper=0.0)
+    df["mfe_63d"] = (fut_max63 / entry - 1.0).clip(lower=0.0)
+    df["mae_126d"] = (fut_min126 / entry - 1.0).clip(upper=0.0)
     return df
 
 
@@ -232,7 +233,8 @@ def validate_risk_alerts(
             "hit_5pct": hit5,
             "hit_10pct": hit10,
             "false_alarm": fa,
-            "lift_10pct": lift_5,
+                "lift_5pct": lift_5,
+            "lift_10pct": lift_5,  # legacy alias; value is the 5% lift
             "lift_ci": (ci_lo, ci_hi) if (ci_lo is not None and ci_hi is not None) else None,
         }
 

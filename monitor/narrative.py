@@ -38,15 +38,15 @@ def hedge_advice(
 
     if phase == "低位修复":
         if vix_3y_pct is not None and not pd.isna(vix_3y_pct) and float(vix_3y_pct) > 70.0:
-            return "已自阶段低点反弹且波动率仍偏贵，不宜追买保护；维持既有对冲，待趋势/信用确认后逐步下调对冲比例。"
-        return "处于低位修复阶段，维持既有对冲比例、不追空，视反弹延续度择机优化对冲成本。"
+            return "已自阶段低点反弹且波动率仍偏贵，不宜追买保护；维持既有保护，待趋势/信用确认后再评估保护成本。"
+        return "处于低位修复阶段，维持既有保护、不追空，视反弹延续度择机优化对冲成本。"
 
     if vix_3y_pct is not None and not pd.isna(vix_3y_pct):
         pct = float(vix_3y_pct)
         if pct < 30.0 and rank <= neutral_rank:
             return "保护便宜，买 1–3M SPX/QQQ put spread（约 5–10% OTM）。"
         if pct > 80.0 and vix_vix3m is not None and not pd.isna(vix_vix3m) and float(vix_vix3m) > 1.0:
-            return "恐慌期波动昂贵，不追买保护，以降低总敞口和 beta 代替；必须对冲时用 put spread 降低 vega 成本。"
+            return "恐慌期波动昂贵，不追买保护，以压低单笔风险预算代替；必须对冲时用 put spread 降低 vega 成本。"
         if (
             pct > 70.0
             and vix_vix3m is not None
@@ -56,8 +56,8 @@ def hedge_advice(
             and not pd.isna(comp_5d_delta)
             and float(comp_5d_delta) > 0.2
         ):
-            return "恐慌消退，分批回补 beta，逐步下调对冲比例。"
-    return "维持参考对冲比例，优先用指数 put spread。"
+            return "恐慌消退，分批恢复风险预算，逐步评估保护成本。"
+    return "如需保护优先用指数 put spread，比例由主观仓位决定。"
 
 
 def phase_guidance(
@@ -86,7 +86,7 @@ def phase_guidance(
             "属于左侧提前减速窗口，可在波动率尚未全面昂贵前提前收紧仓位或布局指数保护。"
         )
     if phase == "顺风扩张":
-        return "综合分位于顺风区间且动能稳定，可按目标 beta 区间维持参与，同时盯紧触发器防止高位钝化。"
+        return "综合分位于顺风区间且动能稳定，可按常规风险预算维持参与，同时盯紧触发器防止高位钝化。"
     return "综合分接近近 3 年中枢且变化平缓，维持中性风险预算，等待方向突破。"
 
 
@@ -196,7 +196,7 @@ def build_triggers(bundle: IndicatorBundle, eval_ts: pd.Timestamp) -> List[Dict[
             ),
             "threshold": f"{spy_200:.2f}（0.0%）" if spy_200 is not None else "200DMA",
             "status": classify_trigger_status(spy_dist, 0.0, trigger_when="below", ref_span=10.0),
-            "implication": "跌破 200DMA 且叠加信用转负将触发 G2 护栏，趋势结构转入下行象限，应压缩总 beta。",
+            "implication": "跌破 200DMA 且叠加信用转负将触发 G2 护栏，趋势结构转入下行象限，应收紧风险预算。",
         },
         {
             "name": "波动率期限结构（VIX/VIX3M）",
@@ -271,7 +271,7 @@ def build_narrative(
 
     # 1. One-liner conclusion
     if comp_now is None or regime is None:
-        one_liner = f"数据不足（置信度{conf}）——可用核心支柱少于 3 个，无法给出可靠市场状态判断。"
+        one_liner = f"数据不足（置信度{conf}）——可用核心支柱或数据覆盖不足（需≥4柱且覆盖≥70%），无法给出可靠市场状态判断。"
     else:
         weighted = [
             (p, float(pillars[p]) * config.PILLAR_WEIGHTS[p], float(pillars[p]))
@@ -357,8 +357,9 @@ def build_narrative(
     v2_val = details.get("V2", {}).get("raw") if details.get("V2", {}).get("fresh") else None
     ai_info = compute_ai_tilt(scoring_res.latest_ai_score, regime, details)
     actions = {
-        "beta_range": config.BETA_RANGE.get(regime or "", "N/A"),
-        "hedge_range": config.HEDGE_RANGE.get(regime or "", "N/A"),
+        # Beta/hedge mechanical mapping retired (batch 2): risk-budget
+        # language only, no position instruction from the environment layer.
+        "risk_budget": config.RISK_BUDGET_LANGUAGE.get(regime or "", "风险预算中性；单笔风险不放大"),
         "hedge_tool": hedge_advice(regime, vix_3y_pct, v2_val, comp_5d_delta, phase=phase),
         "ai_tilt": ai_info["label"],
         "ai_reason": ai_info["reason"],

@@ -15,7 +15,8 @@ def compute_forward_returns(
     prices: Dict[str, pd.Series],
     horizons: Sequence[int] = config.FWD_HORIZONS,
 ) -> Dict[str, pd.DataFrame]:
-    """Compute forward returns fwd_{h}d and 63d forward max drawdown mdd63 per asset."""
+    """Forward returns with causal t+1 entry (fatal-1): signal known after
+    day-t close, entry at t+1 close, fwd_{h}d = close[t+1+h]/close[t+1]-1."""
     result: Dict[str, pd.DataFrame] = {}
     for asset, close in prices.items():
         if close is None or close.empty:
@@ -23,11 +24,11 @@ def compute_forward_returns(
             continue
         s = pd.to_numeric(close, errors="coerce").astype("float64")
         df = pd.DataFrame(index=s.index)
+        entry = s.shift(-1)
         for h in horizons:
-            df[f"fwd_{h}d"] = s.shift(-h) / s - 1.0
-        # 63d forward max drawdown: min(close[t+1..t+63]) / close[t] - 1, capped at 0 if never dips below close[t]
-        future_min = s.shift(-1).iloc[::-1].rolling(63, min_periods=63).min().iloc[::-1]
-        df["mdd63"] = (future_min / s - 1.0).clip(upper=0.0)
+            df[f"fwd_{h}d"] = s.shift(-1 - h) / entry - 1.0
+        future_min = s.shift(-2).iloc[::-1].rolling(63, min_periods=63).min().iloc[::-1]
+        df["mdd63"] = (future_min / entry - 1.0).clip(upper=0.0)
         result[asset] = df
     return result
 
@@ -198,7 +199,7 @@ def compute_pillar_ic(
     recent_window: int = config.IC_RECENT_WINDOW,
 ) -> List[Dict[str, Any]]:
     """Non-overlapping (every `step` trading days) Spearman IC of each pillar & composite vs SPY fwd21."""
-    fwd21 = (spy_close.shift(-21) / spy_close - 1.0).reindex(history.index)
+    fwd21 = (spy_close.shift(-22) / spy_close.shift(-1) - 1.0).reindex(history.index)
     targets = [(p, f"pillar_{p}", config.PILLAR_NAMES[p]) for p in config.CORE_PILLARS] + [
         ("COMPOSITE", "composite", "综合分")
     ]

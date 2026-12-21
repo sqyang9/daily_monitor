@@ -162,6 +162,161 @@ def build_snapshot(
     return snap
 
 
+def bottom_rhythm_state(history: pd.DataFrame, eval_date: Optional[str] = None) -> Dict[str, Any]:
+    """Classify the current composite-score episode for the brief's bottom-rhythm reading.
+
+    Basis: bottom_test.md causal event study (2026-12-21). Defensive entry
+    (composite <= -0.75 after 21 sessions above it) is an early warning, not a
+    bottom; the shallower path historically followed a rebound confirmation
+    (bounce >= 0.9 off the 20-session low while still <= -0.25). A trigger
+    that then falls back to <= -0.75 counts as failed, and a later re-trigger
+    in the same episode is a second trigger, to be discounted. An episode
+    closes only after 21 consecutive sessions above -0.25, so a brief
+    recovery inside a drawdown does not reset the count.
+    """
+    state: Dict[str, Any] = {
+        "stage": "none",
+        "entry_date": None,
+        "triggers": [],
+        "failures": [],
+        "current": None,
+        "bounce_20d": None,
+        "cond_now": False,
+    }
+    if history is None or "composite" not in history.columns:
+        return state
+    comp = history["composite"].astype(float).dropna()
+    if eval_date:
+        comp = comp[comp.index <= pd.Timestamp(eval_date)]
+    if comp.empty:
+        return state
+    bounce = comp - comp.rolling(20, min_periods=5).min()
+    vals = comp.to_numpy()
+    dates = [d.strftime("%Y-%m-%d") for d in comp.index]
+
+    episode = False
+    armed = False
+    seen_above_defensive = False
+    recovery_streak = 0
+    for i, (date, val) in enumerate(zip(dates, vals)):
+        if val > -0.25:
+            recovery_streak += 1
+            if recovery_streak >= 21 and episode:
+                episode = False
+                state["entry_date"] = None
+                state["triggers"] = []
+                state["failures"] = []
+        else:
+            recovery_streak = 0
+        if not episode and val <= -0.75 and (i == 0 or bool((vals[max(0, i - 21):i] > -0.75).all())):
+            episode = True
+            armed = True
+            seen_above_defensive = False
+            state["entry_date"] = date
+            state["triggers"] = []
+            state["failures"] = []
+        if not episode:
+            continue
+        cond = bool(bounce.iloc[i] >= 0.9 and val <= -0.25)
+        if armed and cond:
+            state["triggers"].append({"date": date, "composite": float(val), "bounce": float(bounce.iloc[i])})
+            armed = False
+            seen_above_defensive = val > -0.75
+        elif not armed:
+            if val > -0.75:
+                seen_above_defensive = True
+            elif seen_above_defensive and val <= -0.75:
+                state["failures"].append({"date": date, "trough_date": date, "trough": float(val)})
+                armed = True
+
+    # Failure trough = worst composite between that trigger and the next
+    # trigger (or today), not just up to the day it fell back to defensive.
+    for k, fail in enumerate(state["failures"]):
+        start = dates.index(state["triggers"][k]["date"])
+        end = dates.index(state["triggers"][k + 1]["date"]) if k + 1 < len(state["triggers"]) else len(vals)
+        trough_i = start + int(vals[start:end].argmin())
+        fail["trough_date"] = dates[trough_i]
+        fail["trough"] = float(vals[trough_i])
+
+    state["current"] = float(vals[-1])
+    state["bounce_20d"] = float(bounce.iloc[-1]) if pd.notna(bounce.iloc[-1]) else None
+    state["cond_now"] = bool(
+        state["bounce_20d"] is not None and state["bounce_20d"] >= 0.9 and state["current"] <= -0.25
+    )
+    if not episode:
+        state["stage"] = "none"
+    elif len(state["triggers"]) >= 2:
+        state["stage"] = "second_trigger" if state["cond_now"] else "second_trigger_passed"
+    elif len(state["triggers"]) == 1 and not state["failures"]:
+        state["stage"] = "first_trigger" if state["cond_now"] else "first_trigger_passed"
+    elif state["failures"]:
+        state["stage"] = "trigger_failed"
+    else:
+        state["stage"] = "defensive_entry"
+    return state
+
+
+def render_bottom_rhythm_lines(scoring_res: ScoringResult) -> List[str]:
+    """Brief section: rebound-confirmation / second-trigger reading (bottom_test.md)."""
+    st = bottom_rhythm_state(scoring_res.history, scoring_res.eval_date)
+    lines = ["", "## 抄底节奏读法（反弹确认 / 二次触发）"]
+    cur = _fmt_num(st["current"], 2, True)
+    bounce = _fmt_num(st["bounce_20d"], 2, True)
+    stage = st["stage"]
+    if stage == "none":
+        lines.append(
+            f"- **当前阶段**：不在防守轮次内（综合分 {cur}，自 20 日低反弹 {bounce}）。"
+            "读法待命：第一次进防守（≤-0.75）只是早期预警、预留再跌预算；"
+            "反弹确认（自 20 日低反弹 ≥0.9 且仍 ≤-0.25）后才考虑分批；同一轮二次触发打折。"
+        )
+    elif stage == "defensive_entry":
+        lines.append(
+            f"- **当前阶段**：本轮 {st['entry_date']} 第一次进防守，尚未出现反弹确认"
+            f"（综合分 {cur}，自 20 日低反弹 {bounce}）。历史 24 次第一次进防守后，"
+            "再跌至底中位 -4.2%（近 5 年 -5.4%、见底中位 56 个交易日），43% 再跌 ≥5%——"
+            "这一段按「预留再跌 5%–10%、再磨几周」设预算，不按已见底设仓位。"
+        )
+    elif stage in {"first_trigger", "first_trigger_passed"}:
+        trig = st["triggers"][0]
+        now = "当前仍满足确认条件" if stage == "first_trigger" else "当前确认条件已不满足"
+        lines.append(
+            f"- **当前阶段**：反弹确认首次触发（{trig['date']}，综合分 {_fmt_num(trig['composite'], 2, True)}、"
+            f"反弹 {_fmt_num(trig['bounce'], 2, True)}；{now}，综合分 {cur}、反弹 {bounce}）。"
+            "历史 11 次完整触发 63 日内最低中位只比入场低 -1.4%、21 日收益中位 +4.5%，"
+            "但 36% 之后仍再跌 ≥5%——适合分批/留子弹的节奏，不适合一次性打满。"
+        )
+    elif stage == "trigger_failed":
+        trig = st["triggers"][0]
+        fail = st["failures"][-1]
+        lines.append(
+            f"- **当前阶段**：本轮反弹确认已触发一次并失败（{trig['date']} 触发，"
+            f"随后综合分跌回防守，{fail['trough_date']} 低至 {_fmt_num(fail['trough'], 2, True)}；"
+            f"当前综合分 {cur}、反弹 {bounce}，尚未二次确认）。"
+            "再等下一次反弹确认，且二次触发要打折，不按第一次触发的赔率读。"
+        )
+    else:  # second_trigger / second_trigger_passed
+        first, last = st["triggers"][0], st["triggers"][-1]
+        fail = st["failures"][-1] if st["failures"] else None
+        fail_text = (
+            f"，随后失败（综合分跌回防守，{fail['trough_date']} 低至 {_fmt_num(fail['trough'], 2, True)}）"
+            if fail else ""
+        )
+        now = "当前满足确认条件" if stage == "second_trigger" else "当前确认条件已不满足"
+        lines.append(
+            f"- **当前阶段**：同一轮**二次触发，打折读**。本轮 {st['entry_date']} 进防守，"
+            f"{first['date']} 第一次反弹确认{fail_text}；{last['date']} 再次触发"
+            f"（综合分 {_fmt_num(last['composite'], 2, True)}、反弹 {_fmt_num(last['bounce'], 2, True)}），"
+            f"{now}（综合分 {cur}、反弹 {bounce}）。这不是教科书式的第一次反弹触发，"
+            "赔率读作「最陡一段大概率已过」，不是「底已确认」；分批节奏不变、单批更克制，"
+            "并等信用/广度确认再加码。"
+        )
+    lines.append(
+        "- *依据 bottom_test 因果事件研究（t+1 入场）：防守进入 24 次、反弹触发 11 次完整样本，"
+        "样本小且带样本内成分，只给赔率与节奏，不构成投资建议。*"
+    )
+    return lines
+
+
 def render_brief_md(
     scoring_res: ScoringResult,
     narrative: Dict[str, Any],
@@ -180,8 +335,8 @@ def render_brief_md(
         "",
         "## 行动参考（1周–3个月）",
         f"- **周期相位**：{scoring_res.latest_phase or '—'} — {narrative.get('phase_guidance', '')}",
-        f"- **权益 Beta 参考**：{narrative['actions']['beta_range']}（状态：{regime}，综合分 {comp_s}）",
-        f"- **对冲比例与工具**：{narrative['actions']['hedge_range']} ｜ {narrative['actions']['hedge_tool']}",
+        f"- **风险预算（环境层，非仓位指令）**：{narrative['actions']['risk_budget']}（状态：{regime}，综合分 {comp_s}）",
+        f"- **保护工具参考**：{narrative['actions']['hedge_tool']}",
         f"- **AI/半导体倾斜**：{narrative['actions']['ai_tilt']} — {narrative['actions']['ai_reason']}",
         "",
         "## 核心判断",
@@ -190,6 +345,8 @@ def render_brief_md(
         lines.append(f"- {item['text']}")
 
     lines.extend(report_v2_sections.render_pfso_brief_lines(pfso_res, version_meta))
+
+    lines.extend(render_bottom_rhythm_lines(scoring_res))
 
     active_triggers = [t for t in narrative["triggers"] if t["status"] in {"触发", "接近"}]
     lines.append("")
@@ -1414,16 +1571,16 @@ def render_html(
     <p class="one-liner">{_esc(narrative["one_liner"])}</p>
     <div class="card-grid">
       <div class="card">
-        <div class="label">权益 Beta 参考</div>
-        <div class="val mono">{_esc(narrative["actions"]["beta_range"])}</div>
-        <div class="small muted">对应「{_esc(regime)}」状态的风险预算区间</div>
-        <div class="card-guide">相对标普 500 的等效净风险暴露（1.0≈满仓大盘），用于校准总仓位上限。</div>
+        <div class="label">风险预算（环境层）</div>
+        <div class="val">{_esc(narrative["actions"]["risk_budget"])}</div>
+        <div class="small muted">对应「{_esc(regime)}」状态</div>
+        <div class="card-guide">环境层只管门槛与单笔风险预算，不给 Beta/仓位指令（机械映射已下线，与分桶证据反向）。</div>
       </div>
       <div class="card">
-        <div class="label">对冲比例参考</div>
-        <div class="val mono">{_esc(narrative["actions"]["hedge_range"])}</div>
-        <div class="small muted">{_esc(narrative["actions"]["hedge_tool"])}</div>
-        <div class="card-guide">建议保护覆盖的权益名义比例；低位修复或高波阶段不追高买保护。</div>
+        <div class="label">保护工具参考</div>
+        <div class="val">{_esc(narrative["actions"]["hedge_tool"])}</div>
+        <div class="small muted">不给对冲比例指令</div>
+        <div class="card-guide">是否保护、保护多少由主观仓位决定；低位修复或高波阶段不追高买保护。</div>
       </div>
       <div class="card">
         <div class="label">AI / 半导体板块倾斜</div>

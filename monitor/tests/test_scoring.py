@@ -103,13 +103,14 @@ class TestScoring(unittest.TestCase):
         self.assertTrue(any("G3" in msg for msg in g3))
 
     def test_low_confidence_converges_toward_neutral(self) -> None:
+        # Repair batch 1 (deep_audit fatal-2): low confidence converges
+        # toward 中性 from above only; it must never raise 防守/谨慎.
         pillars = {"L": 0.0, "V": 0.0, "C": 0.0, "T": 0.0, "M": 0.0}
-        # 防守 -> 谨慎
         r_low, g_low = scoring.apply_guardrails(
             "防守", vix_vix3m=0.9, spy_vs_200dma=1.0, c1_raw=1.0, pillar_scores=pillars, confidence_label="低"
         )
-        self.assertEqual(r_low, "谨慎")
-        self.assertIn("数据不足，向中性收敛", g_low)
+        self.assertEqual(r_low, "防守")
+        self.assertIn("数据不足，维持原档位（不向中性抬档）", g_low)
 
         # 进攻 -> 偏多
         r_hi, g_hi = scoring.apply_guardrails(

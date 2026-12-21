@@ -133,14 +133,16 @@ def apply_guardrails(
         names = "、".join(config.PILLAR_NAMES[p] for p in weak_pillars)
         guardrails.append(f"G3 多支柱承压（{names} ≤ -1.0），状态上限压至谨慎")
 
-    # Low confidence -> converge 1 step toward 中性 (rank 2)
+    # Low confidence -> converge 1 step toward 中性 from above only.
+    # Never raise a defensive regime: missing data must not make the
+    # reading less defensive (deep_audit fatal-2).
     if confidence_label == "低":
         neutral_rank = config.REGIME_RANK["中性"]
         if rank > neutral_rank:
             rank -= 1
-        elif rank < neutral_rank:
-            rank += 1
-        guardrails.append("数据不足，向中性收敛")
+            guardrails.append("数据不足，向中性收敛")
+        else:
+            guardrails.append("数据不足，维持原档位（不向中性抬档）")
 
     return config.REGIME_ORDER[rank], guardrails
 
@@ -211,11 +213,15 @@ def score_indicators(
         fresh_mask[col] = is_fresh
         z_scores[col] = z_col.where(is_fresh)
 
-    # Pillar scores across full history
+    # Pillar scores across full history. A pillar only scores when at
+    # least PILLAR_MIN_COVERAGE of its indicator weight is fresh;
+    # below that it is NaN instead of renormalizing over a stub
+    # (deep_audit fatal-2).
     history = pd.DataFrame(index=calendar)
     all_pillars = config.CORE_PILLARS + ["S"]
     for pillar in all_pillars:
         p_specs = [s for s in specs if s.pillar == pillar]
+        total_w = sum(s.weight for s in p_specs)
         num = pd.Series(0.0, index=calendar, dtype="float64")
         den = pd.Series(0.0, index=calendar, dtype="float64")
         for s in p_specs:
@@ -223,9 +229,21 @@ def score_indicators(
             valid = vals.notna()
             num = num + vals.fillna(0.0) * s.weight
             den = den + valid.astype(float) * s.weight
-        history[f"pillar_{pillar}"] = np.where(den > 0, num / den, np.nan)
+        enough = (den >= config.PILLAR_MIN_COVERAGE * total_w) if total_w > 0 else (den > 0)
+        history[f"pillar_{pillar}"] = np.where(enough & (den > 0), num / den.replace(0.0, np.nan), np.nan)
+        history[f"pillar_{pillar}_coverage"] = (den / total_w) if total_w > 0 else 0.0
 
-    # Composite score across core pillars (require >= 3 available pillars)
+    # Confidence ratio across history (needed for the composite floor)
+    core_specs = [s for s in specs if s.pillar in config.CORE_PILLARS]
+    total_core_weight = sum(s.weight for s in core_specs)
+    fresh_weight_hist = pd.Series(0.0, index=calendar, dtype="float64")
+    for s in core_specs:
+        fresh_weight_hist = fresh_weight_hist + fresh_mask[s.id].astype(float) * s.weight
+    history["conf_ratio"] = fresh_weight_hist / total_core_weight if total_core_weight > 0 else 0.0
+
+    # Composite score across core pillars: require >= MIN_CORE_PILLARS
+    # scoring pillars AND >= COMPOSITE_MIN_COVERAGE fresh weight,
+    # otherwise NaN (数据不足) rather than a renormalized stub score.
     comp_num = pd.Series(0.0, index=calendar, dtype="float64")
     comp_den = pd.Series(0.0, index=calendar, dtype="float64")
     avail_pillars = pd.Series(0, index=calendar, dtype="int64")
@@ -239,8 +257,10 @@ def score_indicators(
 
     history["available_pillars"] = avail_pillars
     history["composite"] = np.where(
-        (avail_pillars >= config.MIN_CORE_PILLARS_FOR_COMPOSITE) & (comp_den > 0),
-        comp_num / comp_den,
+        (avail_pillars >= config.MIN_CORE_PILLARS_FOR_COMPOSITE)
+        & (history["conf_ratio"] >= config.COMPOSITE_MIN_COVERAGE)
+        & (comp_den > 0),
+        comp_num / comp_den.replace(0.0, np.nan),
         np.nan,
     )
     history["regime_raw"] = [classify_regime(v) for v in history["composite"]]
@@ -251,14 +271,6 @@ def score_indicators(
         classify_phase(c, d, b)
         for c, d, b in zip(history["composite"], history["comp_d5"], history["comp_bounce_20d"])
     ]
-
-    # Confidence ratio across history
-    core_specs = [s for s in specs if s.pillar in config.CORE_PILLARS]
-    total_core_weight = sum(s.weight for s in core_specs)
-    fresh_weight_hist = pd.Series(0.0, index=calendar, dtype="float64")
-    for s in core_specs:
-        fresh_weight_hist = fresh_weight_hist + fresh_mask[s.id].astype(float) * s.weight
-    history["conf_ratio"] = fresh_weight_hist / total_core_weight if total_core_weight > 0 else 0.0
 
     # Evaluate latest snapshot against asof_date (calendar days)
     eval_ts = calendar[-1]
@@ -326,27 +338,34 @@ def score_indicators(
             "status": status_str,
         }
 
-    # Recompute latest pillar scores using ref_ts freshness
+    # Recompute latest pillar scores using ref_ts freshness, with the
+    # same >=50% pillar coverage floor as history.
     latest_pillars: Dict[str, Optional[float]] = {}
     for pillar in all_pillars:
         p_specs = [s for s in specs if s.pillar == pillar]
+        total_w = sum(s.weight for s in p_specs)
         num_v = sum(latest_fresh_z[s.id] * s.weight for s in p_specs if latest_fresh_z.get(s.id) is not None)
         den_v = sum(s.weight for s in p_specs if latest_fresh_z.get(s.id) is not None)
-        latest_pillars[pillar] = (num_v / den_v) if den_v > 0 else None
-
-    core_avail = [p for p in config.CORE_PILLARS if latest_pillars.get(p) is not None]
-    if len(core_avail) >= config.MIN_CORE_PILLARS_FOR_COMPOSITE:
-        c_num = sum(latest_pillars[p] * config.PILLAR_WEIGHTS[p] for p in core_avail)
-        c_den = sum(config.PILLAR_WEIGHTS[p] for p in core_avail)
-        latest_composite: Optional[float] = c_num / c_den if c_den > 0 else None
-    else:
-        latest_composite = None
+        enough = total_w > 0 and den_v >= config.PILLAR_MIN_COVERAGE * total_w
+        latest_pillars[pillar] = (num_v / den_v) if (enough and den_v > 0) else None
 
     latest_conf_ratio = (
         sum(s.weight for s in core_specs if latest_fresh_flags.get(s.id, False)) / total_core_weight
         if total_core_weight > 0
         else 0.0
     )
+
+    core_avail = [p for p in config.CORE_PILLARS if latest_pillars.get(p) is not None]
+    if (
+        len(core_avail) >= config.MIN_CORE_PILLARS_FOR_COMPOSITE
+        and latest_conf_ratio >= config.COMPOSITE_MIN_COVERAGE
+    ):
+        c_num = sum(latest_pillars[p] * config.PILLAR_WEIGHTS[p] for p in core_avail)
+        c_den = sum(config.PILLAR_WEIGHTS[p] for p in core_avail)
+        latest_composite: Optional[float] = c_num / c_den if c_den > 0 else None
+    else:
+        # 数据不足: not enough pillars / coverage for a reliable regime.
+        latest_composite = None
     latest_confidence = classify_confidence(latest_conf_ratio)
     latest_regime_raw = classify_regime(latest_composite) if latest_composite is not None else None
 

@@ -100,7 +100,13 @@ PILLAR_WEIGHTS: Dict[str, float] = {
 Z_WINDOW = 756
 Z_MIN_PERIODS = 504
 Z_CLIP = 3.0
-MIN_CORE_PILLARS_FOR_COMPOSITE = 3
+MIN_CORE_PILLARS_FOR_COMPOSITE = 4
+# Coverage floors (repair batch 1, deep_audit fatal-2; candidate thresholds
+# pending endu sign-off): a pillar scores only if >=50% of its indicator
+# weight is fresh; the composite requires >=4 scoring pillars AND >=70%
+# fresh core-indicator weight, otherwise it reports 数据不足 (None).
+PILLAR_MIN_COVERAGE = 0.50
+COMPOSITE_MIN_COVERAGE = 0.70
 
 # Ffill limits when aligning to NY trading calendar (SPY index)
 DAILY_FFILL_LIMIT = 5
@@ -178,6 +184,35 @@ REGIME_DEFAULT_LOW = "防守"
 
 CONFIDENCE_HIGH = 0.85
 CONFIDENCE_MEDIUM = 0.65
+
+# Repair batch 2 (deep_audit): Beta/hedge mechanical mapping retired.
+# It double-de-risked and ran against the system's own regime buckets
+# (defensive bucket had the best forward 63d median). The monitor now
+# speaks risk-budget language only; BETA_RANGE/HEDGE_RANGE below are kept
+# for backward compatibility and must not be rendered as instructions.
+RISK_BUDGET_LANGUAGE: Dict[str, str] = {
+    "进攻": "风险预算可正常使用；新开仓门槛常规，仍盯触发器防高位钝化",
+    "偏多": "风险预算常规偏积极；加仓需个股信号确认，不因环境顺风放大单笔风险",
+    "中性": "风险预算中性；新开仓门槛常规，单笔风险不放大",
+    "谨慎": "风险预算收紧：抬高新开仓门槛、压低单笔风险预算、克制浮盈加仓；不作机械减仓指令",
+    "防守": "风险预算显著收紧：新开仓从严、单笔风险预算压至低位、暂停浮盈加仓；低位不追空，分批节奏看反弹确认",
+}
+
+# Publication lags in NY trading days (deep_audit fatal-1). A series value
+# dated t only becomes usable at t+lag: H.4.1 Wednesday levels publish
+# Thursday afternoon; NFCI weekly publishes the following Wednesday;
+# OAS/SOFR/rates publish next day; GEX is post-close.
+RELEASE_LAG_TRADING_DAYS: Dict[str, int] = {
+    "net_liq_bil": 1, "LSI": 1, "reserves": 1,
+    "sofr": 1, "iorb": 1, "hy_oas": 1, "ig_oas": 1, "ccc_oas": 1,
+    "bb_oas": 1, "baa10y": 1, "aaa10y": 1,
+    "dgs10": 1, "dfii10": 1, "t10y2y": 1,
+    "nfci": 3, "gex": 1,
+}
+
+# Valuation anchor freshness gate (calendar days). Older anchors are
+# flagged stale and excluded from "current" display values.
+VALUATION_ANCHOR_MAX_AGE_DAYS = 45
 
 BETA_RANGE: Dict[str, str] = {
     "进攻": "1.00–1.20",

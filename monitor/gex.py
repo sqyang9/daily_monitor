@@ -54,6 +54,54 @@ def _read_gex_csv(path: Path) -> tuple[pd.Series, pd.Series]:
         return pd.Series(dtype="float64"), pd.Series(dtype="float64")
 
 
+def _validate_gex(
+    gex: pd.Series,
+    dix: pd.Series,
+    cached_gex: pd.Series,
+) -> Optional[str]:
+    """Validate a freshly downloaded GEX/DIX payload before cache replace.
+
+    Returns None if acceptable, else a rejection reason. A garbage or
+    truncated response must never destroy the good cache
+    (deep_audit fatal-4).
+    """
+    if gex is None or gex.empty:
+        return "empty"
+    if float(gex.abs().max()) > 2e11:
+        return "gex_range"
+    if dix is not None and not dix.empty:
+        if float(dix.min()) < 0.0 or float(dix.max()) > 1.0:
+            return "dix_range"
+    today = pd.Timestamp.today().normalize()
+    if gex.index.max() > today + pd.Timedelta(days=2):
+        return f"future_date:{gex.index.max().date()}"
+    if cached_gex is not None and not cached_gex.empty:
+        if len(gex) < 0.5 * len(cached_gex):
+            return f"row_shrink:{len(gex)}<{len(cached_gex)}"
+        if gex.index.max() < cached_gex.index.max() - pd.Timedelta(days=7):
+            return f"date_regression:{gex.index.max().date()}<{cached_gex.index.max().date()}"
+        overlap = gex.index.intersection(cached_gex.index)
+        if len(overlap) >= 20:
+            diff = (gex.loc[overlap] - cached_gex.loc[overlap]).abs()
+            scale = float(cached_gex.loc[overlap].abs().median())
+            if scale > 0 and float(diff.median()) > 0.5 * scale:
+                return "overlap_deviation"
+    return None
+
+
+def _atomic_replace_bytes(path: Path, content: bytes) -> None:
+    """Write via temp file + fsync + rename, keeping previous as .bak."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_bytes(content)
+    with open(tmp, "ab") as fh:
+        fh.flush()
+        os.fsync(fh.fileno())
+    if path.exists():
+        path.with_suffix(path.suffix + ".bak").write_bytes(path.read_bytes())
+    os.replace(tmp, path)
+
+
 def _find_node_and_node_path() -> tuple[Optional[str], Optional[str]]:
     node = shutil.which("node")
     if not node:
@@ -102,11 +150,49 @@ def fetch_gex(
     if legacy_export.exists():
         gex_l, dix_l = _read_gex_csv(legacy_export)
         if not gex_l.empty and (gex_c.empty or gex_l.index.max() > gex_c.index.max()):
-            shutil.copy2(legacy_export, csv_path)
-            gex_c, dix_c = gex_l, dix_l
+            reason = _validate_gex(gex_l, dix_l, gex_c)
+            if reason is None:
+                _atomic_replace_bytes(csv_path, legacy_export.read_bytes())
+                gex_c, dix_c = gex_l, dix_l
+            else:
+                res.warnings.append(f"gex_validation_rejected:legacy:{reason}")
 
     last_ts = gex_c.index.max() if not gex_c.empty else None
     need_fetch = (not offline) and (force or not _is_already_fresh(last_ts, target_date))
+
+    if need_fetch:
+        # Keyless direct CSV from SqueezeMetrics (same file the Playwright
+        # click downloads); fall through to the browser path on failure.
+        try:
+            import requests as _requests
+
+            resp = _requests.get(
+                "https://squeezemetrics.com/monitor/static/DIX.csv",
+                timeout=30,
+                headers={"User-Agent": "daily_monitor/2.5"},
+            )
+            resp.raise_for_status()
+            if b"date" in resp.content[:64].lower() and b"gex" in resp.content[:64].lower():
+                # Parse + validate the payload in a temp file first; only
+                # a valid payload may replace the good cache.
+                tmp_path = csv_path.with_suffix(csv_path.suffix + ".candidate")
+                tmp_path.write_bytes(resp.content)
+                try:
+                    gex_new, dix_new = _read_gex_csv(tmp_path)
+                    reason = _validate_gex(gex_new, dix_new, gex_c)
+                    if reason is not None:
+                        res.warnings.append(f"gex_validation_rejected:{reason}")
+                    else:
+                        _atomic_replace_bytes(csv_path, resp.content)
+                        gex_c, dix_c = gex_new, dix_new
+                        last_ts = gex_c.index.max() if not gex_c.empty else None
+                        need_fetch = force or not _is_already_fresh(last_ts, target_date)
+                        if not need_fetch:
+                            res.warnings.append("gex_direct_csv_source:squeezemetrics")
+                finally:
+                    tmp_path.unlink(missing_ok=True)
+        except Exception as exc:
+            res.warnings.append(f"gex_direct_csv_failed:{type(exc).__name__}")
 
     if need_fetch:
         node, node_path = _find_node_and_node_path()
@@ -117,11 +203,14 @@ def fetch_gex(
             if node_path:
                 env["NODE_PATH"] = node_path
             GEX_PROFILE_DIR.mkdir(parents=True, exist_ok=True)
+            # Browser downloads to a candidate file; validate before it
+            # may replace the good cache.
+            candidate = csv_path.with_suffix(csv_path.suffix + ".candidate")
             cmd = [
                 node,
                 str(GEX_SCRIPT_PATH),
                 "--output",
-                str(csv_path),
+                str(candidate),
                 "--user-data-dir",
                 str(GEX_PROFILE_DIR),
                 "--headless",
@@ -129,12 +218,20 @@ def fetch_gex(
             ]
             try:
                 proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=75, check=False)
-                if proc.returncode == 0:
-                    gex_c, dix_c = _read_gex_csv(csv_path)
+                if proc.returncode == 0 and candidate.exists():
+                    gex_new, dix_new = _read_gex_csv(candidate)
+                    reason = _validate_gex(gex_new, dix_new, gex_c)
+                    if reason is not None:
+                        res.warnings.append(f"gex_validation_rejected:browser:{reason}")
+                    else:
+                        _atomic_replace_bytes(csv_path, candidate.read_bytes())
+                        gex_c, dix_c = gex_new, dix_new
                 else:
                     res.warnings.append(f"gex_browser_fetch_failed:rc={proc.returncode}")
             except Exception as exc:
                 res.warnings.append(f"gex_browser_fetch_error:{type(exc).__name__}")
+            finally:
+                candidate.unlink(missing_ok=True)
 
     res.gex = gex_c
     res.dix = dix_c

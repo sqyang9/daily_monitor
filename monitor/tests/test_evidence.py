@@ -32,7 +32,8 @@ class TestEvidence(unittest.TestCase):
         dip = close.copy()
         dip.iloc[10] = dip.iloc[0] * 0.90
         fwd_dip = evidence.compute_forward_returns({"SPY": dip}, horizons=(5, 21, 63))["SPY"]
-        self.assertAlmostEqual(float(fwd_dip["mdd63"].iloc[0]), -0.10, places=8)
+        # t+1 entry at close[1]=101, trough 90 -> 90/101-1 (causal entry)
+        self.assertAlmostEqual(float(fwd_dip["mdd63"].iloc[0]), 90.0/101.0-1.0, places=8)
 
     def test_analogs_spacing_and_exclude_recent(self) -> None:
         idx = pd.bdate_range("2020-01-01", periods=400)

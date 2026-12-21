@@ -135,11 +135,18 @@ def _render_valuation_strip_html(val_summary: Dict[str, Any]) -> str:
             sub_line = f"ERP <strong class='{erp_cls}'>{info['erp_pp']:+.2f}%</strong>（{_esc(info.get('erp_zone',''))}）· 63d隐含EPS {feps}"
         else:
             sub_line = f"隐含EPS ${_fmt_num(info.get('implied_eps'), 2)} · 63d盈利修正 <strong>{feps}</strong>"
+        _notes = []
+        if info.get("anchor_stale"):
+            _notes.append(f"锚陈旧（{info.get('anchor_age_days')}天，慎读）")
+        if info.get("subset_note"):
+            _notes.append(str(info["subset_note"]))
+        _note_html = f"<div class='val-tile-sub muted'>{_esc(' · '.join(_notes))}</div>" if _notes else ""
         tiles.append(
             f"<div class='val-tile'>"
             f"<div class='val-tile-head'><span><strong>{_esc(title)}</strong></span><span class='mono'>5Y {pct}分位</span></div>"
             f"<div class='val-tile-main mono'>{fpe}</div>"
             f"<div class='val-tile-sub mono'>{sub_line}</div>"
+            f"{_note_html}"
             f"</div>"
         )
 
@@ -174,7 +181,7 @@ def render_pfso_section_html(
     cards_meta = [
         ("P", "P · 市场位置", "拆分价格折让与基本面估值位置（65%/35%合成，作门控开关）", False),
         ("F", "F · 潜在脆弱性", "估值ERP压缩/盈利滞后 + 细分信用/广度/NFCI残差背离", True),
-        ("S", "S · 现实风险压力", "由五大支柱综合分映射的正在发生路径波动风险", False),
+        ("S", "S · 现实风险压力", "＝五支柱综合分的映射，非独立证据，不重复计数", False),
         ("O", "O · 潜在机会", "EMA降噪+3日确认的恐慌回落与信用/广度纯边际修复", True),
     ]
 
@@ -224,7 +231,7 @@ def render_pfso_section_html(
     <h2>逆周期风险与机会评估（P · F · S · O）</h2>
     <div class="pfso-banner">
       <div>
-        <div class="small muted">联合状态识别（风险与机会独立评估，不相互抵消）</div>
+        <div class="small muted">联合状态识别（P/F/O 与综合分同源，非独立证据；S＝综合分映射）</div>
         <div class="pfso-joint">{_esc(pfso_res.joint_state)}</div>
       </div>
       <div class="pfso-badges">
@@ -392,7 +399,7 @@ def render_validation_subsections_html(validation_data: Optional[Dict[str, Any]]
         <tbody>{''.join(o_tr)}</tbody>
       </table>
     </div>
-    <p class="explain">经 8 日 EMA 平滑、近期恐慌压力门槛与 3 日持续确认后，全部机会信号的后续 63 日中位最大不利变动（MAE63）显著低于原顺周期「防守」桶，有效过滤单日反抽噪音。</p>
+    <p class="explain">验证口径（2026-12-21 起）：发布滞后入账 + 次日收盘入场（t+1），捕获率/分桶为因果口径重算；样本内调参成分仍在，只作背景不作有效性证明。</p>
 
     <h3>跨周期历史回放（1999–2026：含 2000 互联网泡沫与 2007–2009 金融危机）</h3>
     <div class="table-scroll">
@@ -412,7 +419,7 @@ def render_validation_subsections_html(validation_data: Optional[Dict[str, Any]]
         <tbody>{''.join(rep_tr)}</tbody>
       </table>
     </div>
-    <p class="explain">2000 与 2007–2009 周期采用 1990 起日频 S&amp;P 500、VIX、10Y 美债、Moody's Baa/Aaa 信用利差、芝加哥联储 NFCI 及无前视月度滞后 Shiller CAPE/ERP 因果回放；2015–2026 采用全量 22 指标 + Forward P/E 与细分信用回放。系统在 1999-12 与 2007-05 均提前数月捕获顶部背离，但亦诚实反映：在 2000–2002 与 2008 这种长达两年的盈利衰退熊市中，左侧首次出清信号仍可能遭遇二次去杠杆探底。</p>
+    <p class="explain">2000 与 2007–2009 周期采用 1990 起日频 S&amp;P 500、VIX、10Y 美债、Moody's Baa/Aaa 信用利差、芝加哥联储 NFCI 及无前视月度滞后 Shiller CAPE/ERP 因果回放；2015–2026 采用全量 22 指标 + Forward P/E 与细分信用回放。长周期模型与现行模型参数不同、单独命名披露；其回放结果见上表（无数据行则无结论），亦诚实反映：在 2000–2002 与 2008 这种长达两年的盈利衰退熊市中，左侧首次出清信号仍可能遭遇二次去杠杆探底。</p>
 """
 
 
@@ -424,19 +431,28 @@ def render_ledger_section_html(
     if evaluated_ledger is None:
         return ""
 
-    live_cnt = sum(1 for r in evaluated_ledger if r.get("origin") != "backfill")
+    live_recs = [r for r in evaluated_ledger if r.get("origin") == "live"]
+    live_cnt = len(live_recs)
     bf_cnt = sum(1 for r in evaluated_ledger if r.get("origin") == "backfill")
-    hit_cnt = sum(1 for r in evaluated_ledger if str(r.get("verdict", "")).startswith("命中"))
+    replay_cnt = sum(1 for r in evaluated_ledger if r.get("origin") in ("replay", "offline"))
+    # Headline verdicts count LIVE records only; backfill/replay are
+    # in-sample replay and must not pose as a track record.
+    hit_cnt = sum(1 for r in live_recs if str(r.get("verdict", "")).startswith("命中"))
     falsified_cnt = sum(
         1
-        for r in evaluated_ledger
+        for r in live_recs
         if any(k in str(r.get("verdict", "")) for k in ("证伪", "过早", "条件失效"))
     )
-    open_cnt = len(evaluated_ledger) - hit_cnt - falsified_cnt
+    open_cnt = live_cnt - hit_cnt - falsified_cnt
 
     def _row_html(r: Dict[str, Any]) -> str:
-        is_live = r.get("origin") != "backfill"
-        orig_badge = "<span class='pill ok'>实时留痕</span>" if is_live else "<span class='ver-chip'>历史回填</span>"
+        _orig = r.get("origin", "backfill")
+        orig_badge = {
+            "live": "<span class='pill ok'>实时留痕</span>",
+            "backfill": "<span class='ver-chip'>历史回填</span>",
+            "replay": "<span class='ver-chip'>历史回放</span>",
+            "offline": "<span class='ver-chip'>离线运行</span>",
+        }.get(_orig, "<span class='ver-chip'>历史回填</span>")
         is_risk = r.get("signal_type") == "risk"
         type_cls = "neg" if is_risk else "ok"
         type_name = "风险预警" if is_risk else "机会预警"
@@ -491,8 +507,8 @@ def render_ledger_section_html(
   <section>
     <h2>历史预警与证伪记录</h2>
     <p class="small muted" style="margin-top:-8px;margin-bottom:14px;">
-      只追加台账 <code>state/signals_ledger.jsonl</code> · 共 <strong>{len(evaluated_ledger)}</strong> 条记录（实时留痕 {live_cnt} 条 / 历史种子 {bf_cnt} 条）·
-      命中 <strong>{hit_cnt}</strong> 条 · 过早/条件失效/已证伪 <strong>{falsified_cnt}</strong> 条 · 进行中 <strong>{open_cnt}</strong> 条
+      只追加哈希链台账 <code>state/signals_ledger.jsonl</code> · 共 <strong>{len(evaluated_ledger)}</strong> 条（实时留痕 {live_cnt} 条 / 历史种子 {bf_cnt} 条 / 回放·离线 {replay_cnt} 条）·
+      实时记录中命中 <strong>{hit_cnt}</strong> 条 · 过早/条件失效/已证伪 <strong>{falsified_cnt}</strong> 条 · 进行中 <strong>{open_cnt}</strong> 条（回填与回放不计入战绩）
     </p>
     <div class="table-scroll">
       <table>
@@ -533,7 +549,7 @@ def render_pfso_brief_lines(
         (
             f"- **联合识别**：**{pfso_res.joint_state}** ｜ "
             f"位置 P={_fmt_num(sc.get('P'), 0)}（价格 {_fmt_num(dual.get('P_price'),0)} / 估值 {_fmt_num(dual.get('P_val'),0)}）· "
-            f"脆弱性 F={_fmt_num(sc.get('F'), 0)} · 现实压力 S={_fmt_num(sc.get('S'), 0)} · 潜在机会 O={_fmt_num(sc.get('O'), 0)}"
+            f"脆弱性 F={_fmt_num(sc.get('F'), 0)} · 现实压力 S={_fmt_num(sc.get('S'), 0)}（＝综合分映射，非独立证据）· 潜在机会 O={_fmt_num(sc.get('O'), 0)}"
         ),
         f"- **双向预警**：高位风险【{pfso_res.risk_alert['label']}】 ｜ 低位机会【{pfso_res.opp_alert['label']}】",
     ]
@@ -544,11 +560,14 @@ def render_pfso_brief_lines(
         sp = etfs["SPY"]
         qq = etfs.get("QQQ", {})
         sm = etfs.get("SMH", {})
+        _erp = sp.get("erp_pp")
+        _erp_txt = f"{_erp:+.2f}% {sp.get('erp_zone','')}" if _erp is not None else "N/A（10Y 数据缺失）"
         val_parts = [
-            f"SPY FwdPE {sp['forward_pe']:.1f}x（ERP {sp['erp_pp']:+.2f}% {sp.get('erp_zone','')}，63d EPS {sp.get('feps_63d_chg') or 0:+.1f}%）"
+            f"SPY FwdPE {sp['forward_pe']:.1f}x（ERP {_erp_txt}，63d EPS {sp.get('feps_63d_chg') or 0:+.1f}%）"
         ]
         if qq.get("forward_pe"):
-            val_parts.append(f"QQQ {qq['forward_pe']:.1f}x（ERP {qq.get('erp_pp') or 0:+.2f}%）")
+            _qerp = qq.get("erp_pp")
+            val_parts.append(f"QQQ {qq['forward_pe']:.1f}x（前20大子集，ERP {f'{_qerp:+.2f}%' if _qerp is not None else 'N/A'}）")
         if sm.get("forward_pe"):
             val_parts.append(f"SMH {sm['forward_pe']:.1f}x（63d EPS {sm.get('feps_63d_chg') or 0:+.1f}%）")
         if cape.get("cape"):

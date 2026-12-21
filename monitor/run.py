@@ -42,6 +42,7 @@ def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument("--offline", action="store_true", help="不联网，仅读取本地全部缓存")
     parser.add_argument("--no-open", action="store_true", help="生成后不自动打开 reports/latest.html")
     parser.add_argument("--send-email", action="store_true", help="生成后通过 SMTP 发送 HTML 与简版 MD 报告")
+    parser.add_argument("--reseed-ledger", action="store_true", help="显式重建历史种子台账（台账被删时默认不自动重建）")
     return parser.parse_args(argv)
 
 
@@ -89,10 +90,21 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     # Phase 0-2: Version metadata, P/F/S/O 4-engine scoring, validation & append-only ledgers
     version_meta = ledger.get_version_meta()
-    pfso_res = pfso.compute_pfso(scoring_res, bundle, version_meta=version_meta, origin="live")
+    # Live eligibility (fatal-6): historical --asof-date reruns and offline
+    # runs are replay/offline, never live.
+    _issued = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    run_origin = ledger.determine_origin(
+        eval_date=scoring_res.eval_date,
+        calendar=bundle.calendar,
+        issued_date=_issued,
+        offline=args.offline,
+    )
+    pfso_res = pfso.compute_pfso(scoring_res, bundle, version_meta=version_meta, origin=run_origin)
     val_data = validation.build_validation(pfso_res, scoring_res, prices, bundle=bundle)
 
-    if not config.SIGNALS_LEDGER_PATH.exists():
+    if not config.SIGNALS_LEDGER_PATH.exists() and (
+        args.reseed_ledger or not config.COMPOSITE_RUNS_PATH.exists()
+    ):
         seed_records = validation.build_historical_backfill_signals(
             pfso_res=pfso_res,
             scoring_res=scoring_res,
@@ -101,6 +113,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             version_meta=version_meta,
         )
         ledger.record_signals(new_signals=seed_records, calendar=bundle.calendar)
+    elif not config.SIGNALS_LEDGER_PATH.exists():
+        print("[台账缺失] 已有运行记录但信号台账不存在，默认不自动重建种子；确认无误后加 --reseed-ledger 显式重建。")
 
     if pfso_res.active_ledger_Payloads:
         ledger.record_signals(new_signals=pfso_res.active_ledger_Payloads, calendar=bundle.calendar)
@@ -110,7 +124,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         scoring_res=scoring_res,
         pfso_res=pfso_res,
         version_meta=version_meta,
-        origin="offline" if args.offline else "live",
+        origin=run_origin,
     )
 
     all_ledger_records = ledger.load_signals_ledger()
