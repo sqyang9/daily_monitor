@@ -70,6 +70,27 @@ class TestReadingState(unittest.TestCase):
         self.assertIn("护栏未实际绑定", text)
         self.assertNotIn("护栏生效", text.replace("不写护栏生效", ""))
 
+    def test_boundary_noise_wording_graded_by_sd(self) -> None:
+        # 2026-12-22 brief bug: 1.1 sd was labelled 边界噪声内.
+        self.assertIn("边界噪声内", report.boundary_noise_wording(0.4))
+        self.assertIn("不足一个日变动", report.boundary_noise_wording(0.8))
+        self.assertNotIn("边界噪声内", report.boundary_noise_wording(1.1))
+        self.assertIn("已离开紧贴边界的噪声区", report.boundary_noise_wording(1.1))
+        self.assertIn("超过两个日变动", report.boundary_noise_wording(2.5))
+        self.assertIn("噪声未知", report.boundary_noise_wording(None))
+
+    def test_reading_lines_1p1_sd_not_boundary_noise(self) -> None:
+        idx = pd.bdate_range("2025-01-01", periods=60)
+        # Alternating steps give daily sd ~0.146, like the 2026-12-22 brief;
+        # composite -0.41 is 0.16 from the -0.25 line, i.e. ~1.1 sd.
+        comp = [-0.41 + (0.073 if i % 2 else -0.073) for i in range(60)]
+        hist = pd.DataFrame({"composite": comp}, index=idx)
+        text = "\n".join(report.render_reading_lines(
+            _sres(history=hist, latest_composite=-0.41)))
+        self.assertIn("1.1 个日变动标准差", text)
+        self.assertNotIn("档位在边界噪声内", text)
+        self.assertIn("已离开紧贴边界的噪声区", text)
+
     def test_reading_lines_guardrail_bound(self) -> None:
         text = "\n".join(report.render_reading_lines(
             _sres(latest_regime="谨慎", latest_regime_raw="偏多")))

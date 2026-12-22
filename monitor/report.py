@@ -310,12 +310,49 @@ def render_bottom_rhythm_lines(scoring_res: ScoringResult) -> List[str]:
             "赔率读作「最陡一段大概率已过」，不是「底已确认」；分批节奏不变、单批更克制，"
             "并等信用/广度确认再加码。"
         )
-    lines.append(
+    lines.append(bottom_rhythm_footnote(stage))
+    return lines
+
+
+def bottom_rhythm_footnote(stage: str) -> str:
+    """Stage-aware footnote: wording must not contradict the stage above.
+
+    The 0.9 bounce line is a rhythm marker, not a precise trigger; whether
+    it has fired this round changes what the footnote may claim.
+    """
+    base = (
         "- *依据 bottom_test 因果事件研究（t+1 入场）：防守进入 24 次、反弹触发 11 次完整样本，"
         "样本小且带样本内成分，只给赔率与节奏，不构成投资建议。0.9 反弹线在 0.6–1.05 阈值扫描中不特殊，"
-        "只读作反弹了一段、还没确认，不读作精确扳机。*"
     )
-    return lines
+    if stage in {"none", "defensive_entry"}:
+        tail = "本轮尚未触发反弹确认，只读作反弹了一段、还没确认，不读作精确扳机。*"
+    elif stage == "first_trigger":
+        tail = "本轮反弹确认已触发，触发只读作节奏切换，不读作底已确认，也不读作精确扳机。*"
+    elif stage == "first_trigger_passed":
+        tail = "本轮反弹确认已触发、当前条件已不满足，触发只读作节奏切换，不读作底已确认，也不读作精确扳机。*"
+    elif stage == "trigger_failed":
+        tail = "本轮反弹确认已触发并失败，下一触发按二次触发打折读，不读作精确扳机。*"
+    else:  # second_trigger / second_trigger_passed
+        tail = "本轮已是二次触发、打折读，触发只读作节奏切换，不读作底已确认，也不读作精确扳机。*"
+    return base + tail
+
+
+def boundary_noise_wording(noise_units: Optional[float]) -> str:
+    """Grade the boundary-distance wording by daily-change sd units.
+
+    Presentation only: <0.5 sd is inside boundary noise; >=1 sd must not
+    be described as such (2026-12-22 brief: 1.1 sd was mislabelled).
+    """
+    if noise_units is None or pd.isna(noise_units):
+        return "日变动噪声未知，档位不读成精确测量"
+    u = float(noise_units)
+    if u < 0.5:
+        return "档位在边界噪声内，不读成精确测量"
+    if u < 1.0:
+        return "距线不足一个日变动，日常噪声仍可能跨线，档位不读成精确测量"
+    if u < 2.0:
+        return "已离开紧贴边界的噪声区，但仍在一至两个日变动内，档位不读成精确测量"
+    return "距线超过两个日变动，档位相对稳固，但仍不读成精确测量"
 
 
 def reading_state(scoring_res: ScoringResult) -> Dict[str, Any]:
@@ -377,8 +414,8 @@ def render_reading_lines(scoring_res: ScoringResult) -> List[str]:
         "## 市场状态读法（压力温度计）",
         f"- **压力温度：{regime}区；路径偏颠与否看这个分数，收益方向不由这个分数预测。**"
         f"综合分 {_fmt_num(comp, 2, True)}，距最近档位线 {_fmt_num(st['nearest_threshold'], 2, True)} "
-        f"只有 {_fmt_num(st['distance'], 2)}，约 {_fmt_num(st['noise_units'], 1)} 个日变动标准差"
-        f"（日变动 sd {_fmt_num(st['daily_sd'], 3)}）——档位在边界噪声内，不读成精确测量。",
+        f"为 {_fmt_num(st['distance'], 2)}，约 {_fmt_num(st['noise_units'], 1)} 个日变动标准差"
+        f"（日变动 sd {_fmt_num(st['daily_sd'], 3)}）——{boundary_noise_wording(st['noise_units'])}。",
         f"- **权重扰动带**：等权 {_fmt_num(st['equal_weight'], 2, True)}、"
         f"去波动柱 {_fmt_num(st['drop_v'], 2, True)}、去趋势柱 {_fmt_num(st['drop_t'], 2, True)}。"
         "同一天换合理权重，标签可在相邻档位之间变；扰动带只呈现不确定性，不改冻结权重。",

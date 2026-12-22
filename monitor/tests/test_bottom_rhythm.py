@@ -9,6 +9,7 @@ in; a failed first trigger makes the next one a discounted second trigger.
 from __future__ import annotations
 
 import unittest
+from types import SimpleNamespace
 
 import pandas as pd
 
@@ -90,6 +91,47 @@ class TestBottomRhythmState(unittest.TestCase):
         st = report.bottom_rhythm_state(hist, idx[-1].strftime("%Y-%m-%d"))
         self.assertEqual(len(st["triggers"]), 1)
         self.assertEqual(st["failures"], [])
+
+
+class TestBottomRhythmFootnote(unittest.TestCase):
+    """Footnote must agree with the stage (2026-12-22 brief bug: first
+    trigger fired, footnote still said 还没确认)."""
+
+    def _render(self, vals):
+        hist, idx = _hist(vals)
+        sres = SimpleNamespace(history=hist, eval_date=idx[-1].strftime("%Y-%m-%d"))
+        return "\n".join(report.render_bottom_rhythm_lines(sres))
+
+    def test_footnote_before_trigger_says_not_confirmed(self):
+        text = self._render(CALM + [-0.85, -1.10, -1.30, -1.20])
+        self.assertIn("尚未触发反弹确认", text)
+        self.assertIn("还没确认", text)
+
+    def test_footnote_after_first_trigger_not_contradictory(self):
+        text = self._render(CALM + [-0.85, -1.20, -1.54, -1.10, -0.60])
+        self.assertIn("反弹确认首次触发", text)
+        self.assertIn("本轮反弹确认已触发", text)
+        self.assertNotIn("还没确认", text)
+        self.assertNotIn("尚未触发", text)
+
+    def test_footnote_second_trigger_discounted(self):
+        text = self._render(CALM + [
+            -0.85, -1.20, -1.54, -1.10, -0.63,
+            -0.85, -1.05, -1.41, -1.30,
+            -0.92, -0.60,
+        ])
+        self.assertIn("二次触发", text)
+        self.assertIn("本轮已是二次触发", text)
+        self.assertNotIn("还没确认", text)
+
+    def test_footnote_stage_wording_unit(self):
+        self.assertIn("还没确认", report.bottom_rhythm_footnote("defensive_entry"))
+        self.assertIn("已触发", report.bottom_rhythm_footnote("first_trigger"))
+        self.assertIn("已触发并失败", report.bottom_rhythm_footnote("trigger_failed"))
+        for stage in ("none", "defensive_entry", "first_trigger",
+                      "first_trigger_passed", "trigger_failed",
+                      "second_trigger", "second_trigger_passed"):
+            self.assertIn("不读作精确扳机", report.bottom_rhythm_footnote(stage))
 
 
 if __name__ == "__main__":
