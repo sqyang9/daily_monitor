@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import os
+import subprocess
+import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -222,6 +225,30 @@ def _fetch_fred_api(series_id: str, api_key: str, start_date: str) -> pd.Series:
     if not dates:
         return pd.Series(dtype="float64")
     return _normalize(pd.Series(vals, index=pd.to_datetime(dates)))
+
+
+def _connector_helper() -> Optional[Path]:
+    """Muse custom.fred helper, when present. Credential stays in Secure Vault."""
+    env = os.environ.get("FRED_CONNECTOR_HELPER", "").strip()
+    candidates = [Path(env)] if env else [Path.home() / "workspace/custom-connectors/custom.fred/bin/fred.py"]
+    for c in candidates:
+        if c.is_file():
+            return c
+    return None
+
+
+def _fetch_fred_connector(series_id: str, start_date: str) -> pd.Series:
+    helper = _connector_helper()
+    if helper is None:
+        return pd.Series(dtype="float64")
+    out = subprocess.run(
+        [sys.executable, str(helper), "observations", series_id, "--start", start_date],
+        capture_output=True, text=True, timeout=120, check=True,
+    )
+    obs = json.loads(out.stdout).get("observations", [])
+    if not obs:
+        return pd.Series(dtype="float64")
+    return _normalize(pd.Series([o["value"] for o in obs], index=pd.to_datetime([o["date"] for o in obs])))
 
 
 def _compute_lsi_df(series: Dict[str, pd.Series]) -> pd.DataFrame:
@@ -459,8 +486,9 @@ def fetch_fred(
     cache_dir.mkdir(parents=True, exist_ok=True)
     res = FredData()
     api_key = None if offline else _get_fred_api_key(project_root)
+    use_connector = (not offline) and (not api_key) and (_connector_helper() is not None)
 
-    if not offline and not api_key:
+    if not offline and not api_key and not use_connector:
         res.warnings.append("fred_api_key_missing:using_keyless_sources")
 
     for name, sid in FRED_SERIES.items():
@@ -471,7 +499,7 @@ def fetch_fred(
             if cached.empty:
                 res.warnings.append(f"fred_cache_missing:{name}")
             s = cached
-        elif not api_key:
+        elif not api_key and not use_connector:
             # Keyless fallback: official sources / labelled mirror (see above).
             if name not in KEYLESS_COVERED:
                 res.warnings.append(f"fred_keyless_uncovered:{name}")
@@ -501,7 +529,7 @@ def fetch_fred(
             else:
                 start_str = (cached.index.max() - timedelta(days=FRED_INCREMENTAL_OVERLAP_DAYS)).strftime("%Y-%m-%d")
             try:
-                fresh = _fetch_fred_api(sid, api_key, start_str)
+                fresh = _fetch_fred_connector(sid, start_str) if use_connector else _fetch_fred_api(sid, api_key, start_str)
                 if fresh.empty:
                     res.warnings.append(f"fred_empty:{name}")
                     s = cached

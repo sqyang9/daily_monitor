@@ -49,6 +49,7 @@ class TestCachePoisoning(unittest.TestCase):
                 return pd.Series(dtype="float64")
 
             with mock.patch.object(fred, "_get_fred_api_key", return_value=None), \
+                 mock.patch.object(fred, "_connector_helper", return_value=None), \
                  mock.patch.object(fred, "_fetch_keyless", side_effect=fake_fetch):
                 res = fred.fetch_fred(offline=False, cache_dir=cache_dir)
             self.assertEqual((cache_dir / "hy_oas.csv").read_bytes(), before)
